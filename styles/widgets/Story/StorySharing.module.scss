@@ -1,0 +1,126 @@
+.StorySharing {
+    --storySharing-circleSize: 2em;
+    --storySharing-iconColor: #646464;
+    --storySharing-toggleBackground: #f2f2f2;
+    --storySharing-toggleHoverBackground: #e0e0e0;
+    --storySharing-activeBackground: #1f1f1f;
+    --storySharing-activeColor: #fff;
+    --storySharing-platformBackground: #fff;
+    --storySharing-platformBorder: #f2f2f2;
+    --storySharing-platformHoverBackground: #f2f2f2;
+    --storySharing-popupBackground: #fff;
+    --storySharing-popupBorder: #eee;
+    --storySharing-toastBackground: #1f1f1f;
+    --storySharing-toastColor: #fff;
+
+    &:not(:global(.storySharingReady)) {
+        visibility: hidden;
+    }
+
+    &:global(.storySharingNative) :global(.storySharingLabel) {
+        display: none;
+    }
+
+    :global {
+        .storySharingToggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5em;
+            max-width: 100%;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+
+            > .storySharingCircle {
+                background: var(--storySharing-toggleBackground);
+            }
+
+            &:hover > .storySharingCircle {
+                background: var(--storySharing-toggleHoverBackground);
+            }
+        }
+
+        .storySharingCircle {
+            box-sizing: border-box;
+            display: inline-flex;
+            flex: 0 0 auto;
+            width: var(--storySharing-circleSize);
+            height: var(--storySharing-circleSize);
+            border-radius: 50%;
+            color: var(--storySharing-iconColor);
+        }
+
+        .storySharingIcon {
+            width: 100%;
+            height: 100%;
+        }
+
+        .storySharingPopup {
+            position: absolute;
+            inset: auto;
+            box-sizing: border-box;
+            max-width: calc(100vw - 1rem);
+            margin: 0;
+            padding: 0.25em 0.5em;
+            border: 1px solid var(--storySharing-popupBorder);
+            border-radius: 2px;
+            background: var(--storySharing-popupBackground);
+            list-style: none;
+
+            &:popover-open {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.75em;
+            }
+        }
+
+        .storySharingPlatform {
+            padding: 0;
+            border: 1px solid var(--storySharing-platformBorder);
+            background: var(--storySharing-platformBackground);
+            cursor: pointer;
+
+            &:hover,
+            &:focus-visible {
+                background: var(--storySharing-platformHoverBackground);
+            }
+        }
+
+        .storySharingToast {
+            position: fixed;
+            bottom: 1.25rem;
+            left: 50%;
+            z-index: 10000;
+            box-sizing: border-box;
+            width: max-content;
+            max-width: min(600px, calc(100% - 2rem));
+            margin: 0;
+            padding: 0.625em 1em;
+            border-radius: 4px;
+            background: var(--storySharing-toastBackground);
+            color: var(--storySharing-toastColor);
+            text-align: center;
+            transform: translateX(-50%);
+
+            &:empty {
+                padding: 0;
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+    }
+
+    &:has(:global(.storySharingPopup:popover-open)) :global {
+        .storySharingLabel {
+            display: none;
+        }
+
+        .storySharingToggle > .storySharingCircle {
+            background: var(--storySharing-activeBackground);
+            color: var(--storySharing-activeColor);
+        }
+    }
+}
