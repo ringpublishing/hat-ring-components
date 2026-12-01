@@ -19,6 +19,7 @@ cheapest one first.
 | `extendableAttributes.generalParts` | A component rendering a shared part of a list widget (header, button, pagination) | A bespoke pagination control |
 | `extendableAttributes.customGroupBlocks` | A component handling one article block type | A custom embed handler, a named frame with its own layout |
 | `extendableAttributes.contentTextTransformers` | A function transforming article text before rendering | Rewriting outbound links, injecting tracking parameters |
+| `extendableAttributes.icons` / `.texts` (StorySharing) | Icon components per share button, texts | Site icons, texts kept in the project instead of the Translations configuration |
 | `slots` | A component editors can place inside article content from the CMS | Polls, comparison tables, galleries, ad units |
 | `additionalComponents` (configuration only) | Any registered widget, inserted at an interval | Ads or newsletter boxes between list items or paragraphs |
 | `feedDecorator` / `blockDecorator` | Functions modifying the RSS feed or a feed item | Custom feed fields, filtered content |

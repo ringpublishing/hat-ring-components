@@ -1,0 +1,127 @@
+---
+import {
+    WidgetHelper_getWidgetCssClasses,
+    WidgetHelper_renderEmptyWidget,
+    WidgetHelper_shouldHideWidget
+} from "../../../../helpers/WidgetHelper";
+import {SiteContentType} from "../../../../types/types";
+import {TranslationProvider} from "../../../../providers/TranslationProvider";
+import type {StorySharingParams, StorySharingPlatform, StorySharingWidgetConfig} from "./types";
+import * as defaultIcons from "./icons";
+import styles from "../../../../../styles/widgets/Story/StorySharing.module.scss";
+
+const {context, widgetConfig, extendableAttributes} = Astro.props as StorySharingParams;
+
+const config: StorySharingWidgetConfig = widgetConfig || {};
+const allPlatforms: StorySharingPlatform[] = ['facebook', 'email', 'x', 'linkedin', 'copyLink'];
+
+let toRender: boolean | string = false;
+if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHideWidget(config, context)) {
+    toRender = WidgetHelper_renderEmptyWidget(config);
+}
+
+const texts = extendableAttributes?.texts || {};
+const [label, shareText, copiedText, copyLinkText, emailText] = toRender ? [] : await Promise.all([
+    config.label?.trim() || texts.label || TranslationProvider.translate(context, 'Share article'),
+    texts.shareText || TranslationProvider.translate(context, 'Check out this article'),
+    texts.copiedText || TranslationProvider.translate(context, 'Link copied to the clipboard'),
+    texts.copyLinkText || TranslationProvider.translate(context, 'Copy link'),
+    texts.emailText || TranslationProvider.translate(context, 'E-mail'),
+]);
+const platformNames: Record<StorySharingPlatform, string> = {
+    facebook: 'Facebook',
+    email: emailText,
+    x: 'X',
+    linkedin: 'LinkedIn',
+    copyLink: copyLinkText,
+};
+const platforms = config.platforms?.length ? allPlatforms.filter(platform => config.platforms.includes(platform)) : allPlatforms;
+const icons = Object.assign({}, defaultIcons, extendableAttributes?.icons);
+const ShareIcon = icons.share;
+const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
+---
+
+{toRender
+    ? <Fragment set:html={toRender}/>
+    : <div class={WidgetHelper_getWidgetCssClasses('StorySharing', config, context, [styles.StorySharing])}
+           data-share-text={shareText}
+           data-copied-text={copiedText}
+           data-native-share={String(config.nativeShare !== false)}>
+        <button type="button" class="storySharingToggle" popovertarget={popupId}>
+            <span class="storySharingLabel">{label}</span>
+            <span class="storySharingCircle"><ShareIcon/></span>
+        </button>
+        <ul class="storySharingPopup" id={popupId} popover>
+            {platforms.map(platform => {
+                const Icon = icons[platform];
+                return (
+                    <li>
+                        <button type="button" class="storySharingPlatform storySharingCircle" data-platform={platform}
+                                aria-label={platformNames[platform]} title={platformNames[platform]}>
+                            <Icon/>
+                        </button>
+                    </li>
+                );
+            })}
+        </ul>
+        <p class="storySharingToast" role="status"></p>
+    </div>
+}
+
+<script>
+    const isSafariDesktop = /Safari/i.test(navigator.userAgent) && /Apple Computer/.test(navigator.vendor) && !/Mobi|Android/i.test(navigator.userAgent);
+    const shareUrls = {
+        facebook: 'https://www.facebook.com/sharer/sharer.php?u=',
+        x: 'https://x.com/intent/post?url=',
+        linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=',
+    };
+
+    document.querySelectorAll<HTMLElement>('.StorySharing').forEach((root) => {
+        const toggle = root.querySelector<HTMLButtonElement>('.storySharingToggle');
+        const popup = root.querySelector<HTMLElement>('.storySharingPopup');
+        const toast = root.querySelector<HTMLElement>('.storySharingToast');
+        const {shareText, copiedText, nativeShare} = root.dataset;
+        let toastTimeout: ReturnType<typeof setTimeout>;
+
+        if (nativeShare === 'true' && typeof navigator.share === 'function' && !isSafariDesktop) {
+            toggle.removeAttribute('popovertarget');
+            root.classList.add('storySharingNative');
+            toggle.addEventListener('click', () => {
+                navigator.share({title: document.title, text: shareText, url: location.href}).catch(() => {});
+            });
+        } else {
+            if (!navigator.clipboard) {
+                root.querySelector('[data-platform="copyLink"]')?.parentElement.remove();
+            }
+            popup.addEventListener('toggle', (event: ToggleEvent) => {
+                if (event.newState !== 'open') {
+                    return;
+                }
+                const rect = toggle.getBoundingClientRect();
+                const left = rect.right - popup.offsetWidth;
+                popup.style.top = `${rect.bottom + window.scrollY + 4}px`;
+                popup.style.left = `${Math.max(8, left) + window.scrollX}px`;
+            });
+            popup.addEventListener('click', (event) => {
+                const platform = (event.target as Element).closest<HTMLElement>('[data-platform]')?.dataset.platform;
+                const url = location.href;
+                if (!platform) {
+                    return;
+                }
+                if (platform === 'copyLink') {
+                    navigator.clipboard.writeText(url).then(() => {
+                        toast.textContent = copiedText;
+                        clearTimeout(toastTimeout);
+                        toastTimeout = setTimeout(() => toast.textContent = '', 3000);
+                    }).catch(() => {});
+                } else if (platform === 'email') {
+                    location.href = `mailto:?subject=${encodeURIComponent(document.title)}&body=${encodeURIComponent(`${shareText} ${url}`)}`;
+                } else {
+                    window.open(shareUrls[platform] + encodeURIComponent(url), '_blank', 'noopener,width=600,height=400,left=200,top=200');
+                }
+                popup.hidePopover();
+            });
+        }
+        root.classList.add('storySharingReady');
+    });
+</script>
