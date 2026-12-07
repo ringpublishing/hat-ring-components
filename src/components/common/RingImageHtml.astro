@@ -10,7 +10,9 @@ import styles from "../../../styles/common/RingImage.module.scss";
 import {UtilsHelper_getExtension} from "../../helpers/UtilsHelper";
 import {AcceleratorImagesHelper_getUrl, TransformType} from "../../helpers/AcceleratorImagesHelper";
 
-const {priority, transform, class: className, ...imgProps} = Astro.props as {
+// `src` is taken out of the spread attributes: Astro (unlike React) keeps both an attribute from a spread and the same
+// attribute written after it, and browsers use the first one, the untransformed original.
+const {src: originalSrc, priority, transform, class: className, ...imgProps} = Astro.props as {
     src: string,
     priority?: boolean,
     transform?: TransformType,
@@ -18,7 +20,7 @@ const {priority, transform, class: className, ...imgProps} = Astro.props as {
     [attribute: string]: any,
 };
 
-let src = imgProps.src;
+let src = originalSrc;
 const loading = priority ? 'eager' : 'lazy';
 const fetchpriority = priority ? 'high' : '';
 
