@@ -42,7 +42,7 @@ export let StorySharingWebsitesConfig = {
                 },
                 "nativeShare": {
                     "name": "Native share",
-                    "description": "Open the share sheet of the device where the browser supports it (mobile browsers), instead of the popup",
+                    "description": "On touch devices (phones, tablets) whose browser supports it, open the share sheet of the device instead of the popup",
                     "type": "checkbox"
                 },
             }

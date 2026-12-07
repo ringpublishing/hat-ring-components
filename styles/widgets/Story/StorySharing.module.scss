@@ -114,8 +114,9 @@
     }
 
     &:has(:global(.storySharingPopup:popover-open)) :global {
+        // Hidden without changing the width, so the toggle does not move under the pointer and the popup stays aligned to it
         .storySharingLabel {
-            display: none;
+            visibility: hidden;
         }
 
         .storySharingToggle > .storySharingCircle {

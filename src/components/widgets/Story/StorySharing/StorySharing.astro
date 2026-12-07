@@ -8,6 +8,7 @@ import {SiteContentType} from "../../../../types/types";
 import {TranslationProvider} from "../../../../providers/TranslationProvider";
 import type {StorySharingParams, StorySharingPlatform, StorySharingWidgetConfig} from "./types";
 import * as defaultIcons from "./icons";
+import _ from "lodash";
 import styles from "../../../../../styles/widgets/Story/StorySharing.module.scss";
 
 const {context, widgetConfig, extendableAttributes} = Astro.props as StorySharingParams;
@@ -36,7 +37,7 @@ const platformNames: Record<StorySharingPlatform, string> = {
     copyLink: copyLinkText,
 };
 const platforms = config.platforms?.length ? allPlatforms.filter(platform => config.platforms.includes(platform)) : allPlatforms;
-const icons = Object.assign({}, defaultIcons, extendableAttributes?.icons);
+const icons = Object.assign({}, defaultIcons, _.omitBy(extendableAttributes?.icons, _.isNil));
 const ShareIcon = icons.share;
 const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
 ---
@@ -47,7 +48,7 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
            data-share-text={shareText}
            data-copied-text={copiedText}
            data-native-share={String(config.nativeShare !== false)}>
-        <button type="button" class="storySharingToggle" popovertarget={popupId}>
+        <button type="button" class="storySharingToggle" popovertarget={popupId} aria-label={label}>
             <span class="storySharingLabel">{label}</span>
             <span class="storySharingCircle"><ShareIcon/></span>
         </button>
@@ -69,55 +70,65 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 <script>
-    const isSafariDesktop = /Safari/i.test(navigator.userAgent) && /Apple Computer/.test(navigator.vendor) && !/Mobi|Android/i.test(navigator.userAgent);
     const shareUrls = {
         facebook: 'https://www.facebook.com/sharer/sharer.php?u=',
         x: 'https://x.com/intent/post?url=',
         linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=',
     };
+    const useNativeShare = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+    const shareUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.href;
 
-    document.querySelectorAll<HTMLElement>('.StorySharing').forEach((root) => {
+    document.querySelectorAll<HTMLElement>('.StorySharing[data-share-text]').forEach((root) => {
         const toggle = root.querySelector<HTMLButtonElement>('.storySharingToggle');
         const popup = root.querySelector<HTMLElement>('.storySharingPopup');
         const toast = root.querySelector<HTMLElement>('.storySharingToast');
         const {shareText, copiedText, nativeShare} = root.dataset;
         let toastTimeout: ReturnType<typeof setTimeout>;
 
-        if (nativeShare === 'true' && typeof navigator.share === 'function' && !isSafariDesktop) {
+        if (nativeShare === 'true' && useNativeShare) {
             toggle.removeAttribute('popovertarget');
             root.classList.add('storySharingNative');
+            toast.remove();
             toggle.addEventListener('click', () => {
-                navigator.share({title: document.title, text: shareText, url: location.href}).catch(() => {});
+                navigator.share({title: document.title, text: shareText, url: shareUrl}).catch(() => {});
             });
         } else {
             if (!navigator.clipboard) {
                 root.querySelector('[data-platform="copyLink"]')?.parentElement.remove();
             }
-            popup.addEventListener('toggle', (event: ToggleEvent) => {
-                if (event.newState !== 'open') {
-                    return;
-                }
+            // Right edge under the right edge of the toggle, set before the popup is shown and again on resize while it is open
+            const placePopup = () => {
                 const rect = toggle.getBoundingClientRect();
-                const left = rect.right - popup.offsetWidth;
                 popup.style.top = `${rect.bottom + window.scrollY + 4}px`;
-                popup.style.left = `${Math.max(8, left) + window.scrollX}px`;
+                popup.style.right = `${document.documentElement.clientWidth - rect.right}px`;
+                popup.style.maxWidth = `min(calc(100vw - 1rem), ${rect.right - 8}px)`;
+            };
+            popup.addEventListener('beforetoggle', (event: ToggleEvent) => {
+                if (event.newState === 'open') {
+                    placePopup();
+                    window.addEventListener('resize', placePopup);
+                } else {
+                    window.removeEventListener('resize', placePopup);
+                }
             });
             popup.addEventListener('click', (event) => {
-                const platform = (event.target as Element).closest<HTMLElement>('[data-platform]')?.dataset.platform;
-                const url = location.href;
+                const button = (event.target as Element).closest<HTMLElement>('[data-platform]');
+                const platform = button?.dataset.platform;
                 if (!platform) {
                     return;
                 }
                 if (platform === 'copyLink') {
-                    navigator.clipboard.writeText(url).then(() => {
-                        toast.textContent = copiedText;
+                    navigator.clipboard.writeText(shareUrl).then(() => {
+                        // Emptied first, so screen readers announce the same text again after a second copy
+                        toast.textContent = '';
                         clearTimeout(toastTimeout);
+                        requestAnimationFrame(() => toast.textContent = copiedText);
                         toastTimeout = setTimeout(() => toast.textContent = '', 3000);
-                    }).catch(() => {});
+                    }).catch(() => window.prompt(button.getAttribute('aria-label'), shareUrl)); // write refused: the reader copies the link from the prompt
                 } else if (platform === 'email') {
-                    location.href = `mailto:?subject=${encodeURIComponent(document.title)}&body=${encodeURIComponent(`${shareText} ${url}`)}`;
+                    location.href = `mailto:?subject=${encodeURIComponent(document.title)}&body=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
                 } else {
-                    window.open(shareUrls[platform] + encodeURIComponent(url), '_blank', 'noopener,width=600,height=400,left=200,top=200');
+                    window.open(shareUrls[platform] + encodeURIComponent(shareUrl), '_blank', 'noopener,width=600,height=400,left=200,top=200');
                 }
                 popup.hidePopover();
             });
