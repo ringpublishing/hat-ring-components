@@ -1,13 +1,15 @@
+import type {AstroGlobal} from "astro";
 import {AbstractWidgetConfig, WidgetParams} from "../../../../types/types";
 
-export type StorySharingPlatform = 'facebook' | 'email' | 'x' | 'linkedin' | 'copyLink';
+export type StorySharingBuiltInPlatform = 'facebook' | 'email' | 'x' | 'linkedin' | 'copyLink';
+
+// An icon component (the library icons) or a text from the configuration: SVG code (starting with "<") or the address of an image file
+export type StorySharingIconSource = AstroGlobal['self'] | string;
 
 export interface StorySharingPlatformDefinition {
-    name?: string,
+    name: string,
     url?: string,
-    Icon?: any,
-    svg?: string,
-    src?: string,
+    icon: StorySharingIconSource,
 }
 
 // A row of the customPlatforms list in the widget configuration
@@ -21,8 +23,9 @@ export interface StorySharingCustomPlatform {
 
 export interface StorySharingWidgetConfig extends AbstractWidgetConfig {
     readonly label?: string,
-    readonly platforms?: StorySharingPlatform[],
+    readonly platforms?: StorySharingBuiltInPlatform[],
     readonly customPlatforms?: StorySharingCustomPlatform[],
+    readonly shareIcon?: string,
     readonly nativeShare?: boolean,
 }
 

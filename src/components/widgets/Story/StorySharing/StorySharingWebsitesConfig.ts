@@ -16,6 +16,7 @@ export let StorySharingWebsitesConfig = {
                 "label": "",
                 "platforms": ["facebook", "email", "x", "linkedin", "copyLink"],
                 "customPlatforms": [],
+                "shareIcon": "",
                 "nativeShare": true,
                 "widgetType": "storySharing",
             },
@@ -28,7 +29,7 @@ export let StorySharingWebsitesConfig = {
                 },
                 "platforms": {
                     "name": "Share buttons",
-                    "description": "Built in buttons in the popup, always in this order. Empty: all of them",
+                    "description": "Library buttons in the popup, always in this order. Empty: none (only the custom share buttons)",
                     "type": "select",
                     "allowBlank": true,
                     "multiSelect": true,
@@ -43,7 +44,7 @@ export let StorySharingWebsitesConfig = {
                 },
                 "customPlatforms": {
                     "name": "Custom share buttons",
-                    "description": "Shown after the built in buttons, in this order. key: a new key adds a button, the key of a built in one (facebook, email, x, linkedin, copyLink) changes it, share changes the icon of the share button. url: share address, {url}, {title} and {text} are replaced with the article URL, its title and the share text (http(s), mailto:, sms: or tel:). icon: SVG code (drawn in the icon colour of the site unless it sets its own fill) or the URL of an image file (PNG, SVG, WebP...). Empty name, url or icon: the built in value, a new button without an icon gets the share icon. hidden: hides the button",
+                    "description": "One row per button. A new key adds a button after the library ones; the key of a library button (facebook, email, x, linkedin, copyLink) changes it, also when it is not selected in Share buttons. name: label for screen readers and tooltip (empty: the library name, else the key). url: share address, {url}, {title} and {text} are replaced with the article URL, its title and the share text; http(s) opens a popup window, other addresses (mailto:, sms:, whatsapp:...) open in the same tab; a button without an address is not shown. icon: SVG code (starting with <, drawn in the icon colour of the site unless the code sets its own fill) or the address of an image file (empty: the library icon, else the share icon). hidden: removes the button",
                     "type": "treeobject",
                     "properties": [
                         {"name": "key", "type": "textfield"},
@@ -52,6 +53,12 @@ export let StorySharingWebsitesConfig = {
                         {"name": "icon", "type": "code"},
                         {"name": "hidden", "type": "checkbox"}
                     ],
+                    "required": false
+                },
+                "shareIcon": {
+                    "name": "Share button icon",
+                    "description": "Icon of the button that opens the popup: SVG code (starting with <, drawn in the icon colour of the site unless the code sets its own fill) or the address of an image file. Empty: the library icon",
+                    "type": "code",
                     "required": false
                 },
                 "nativeShare": {

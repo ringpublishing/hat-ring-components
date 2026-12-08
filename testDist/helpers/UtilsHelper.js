@@ -29,7 +29,7 @@ const lodash_1 = __importDefault(require("lodash"));
 const types_1 = require("../types/types");
 function UtilsHelper_getCurrentUrl(context) {
     const forwardedProto = context.request.headers.get('x-forwarded-proto') || context.url.protocol.replace(':', '');
-    const forwardedHost = context.request.headers.get('x-forwarded-host') || context.url.host;
+    const forwardedHost = context.request.headers.get('x-forwarded-host') || context.request.headers.get('host') || context.url.host;
     const forwardedUri = context.request.headers.get('x-forwarded-uri') || context.url.pathname;
     return `${forwardedProto}://${forwardedHost}${forwardedUri}`;
 }

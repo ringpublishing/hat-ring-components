@@ -6,9 +6,15 @@ import {
 } from "../../../../helpers/WidgetHelper";
 import {SiteContentType} from "../../../../types/types";
 import {TranslationProvider} from "../../../../providers/TranslationProvider";
-import type {StorySharingParams, StorySharingPlatformDefinition, StorySharingWidgetConfig} from "./types";
-import * as defaultIcons from "./icons";
-import PlatformIcon from "./icons/PlatformIcon.astro";
+import type {
+    StorySharingBuiltInPlatform,
+    StorySharingIconSource,
+    StorySharingParams,
+    StorySharingPlatformDefinition,
+    StorySharingWidgetConfig
+} from "./types";
+import * as libraryIcons from "./icons";
+import StorySharingIcon from "./StorySharingIcon.astro";
 import styles from "../../../../../styles/widgets/Story/StorySharing.module.scss";
 
 const {context, widgetConfig, extendableAttributes} = Astro.props as StorySharingParams;
@@ -16,62 +22,58 @@ const {context, widgetConfig, extendableAttributes} = Astro.props as StorySharin
 const config: StorySharingWidgetConfig = widgetConfig || {};
 
 let toRender: boolean | string = false;
+let label = '';
+let shareText = '';
+let copiedText = '';
+let shareIcon: StorySharingIconSource = libraryIcons.share;
+let shownPlatforms: [string, StorySharingPlatformDefinition][] = [];
 if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHideWidget(config, context)) {
     toRender = WidgetHelper_renderEmptyWidget(config);
+} else {
+    const texts = extendableAttributes?.texts || {};
+    let copyLinkText = '';
+    let emailText = '';
+    [label, shareText, copiedText, copyLinkText, emailText] = await Promise.all([
+        config.label?.trim() || texts.label || TranslationProvider.translate(context, 'Share article'),
+        texts.shareText || TranslationProvider.translate(context, 'Check out this article'),
+        texts.copiedText || TranslationProvider.translate(context, 'Link copied to the clipboard'),
+        texts.copyLinkText || TranslationProvider.translate(context, 'Copy link'),
+        texts.emailText || TranslationProvider.translate(context, 'E-mail'),
+    ]);
+    // Share URL templates: {url}, {title} and {text} are replaced in the browser with the encoded values; copyLink has no URL
+    const builtInPlatforms: Record<StorySharingBuiltInPlatform, StorySharingPlatformDefinition> = {
+        facebook: {name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u={url}', icon: libraryIcons.facebook},
+        email: {name: emailText, url: 'mailto:?subject={title}&body={text}%20{url}', icon: libraryIcons.email},
+        x: {name: 'X', url: 'https://x.com/intent/post?url={url}', icon: libraryIcons.x},
+        linkedin: {name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url={url}', icon: libraryIcons.linkedin},
+        copyLink: {name: copyLinkText, icon: libraryIcons.copyLink},
+    };
+    // No platforms param (configurations saved before it existed): all built in platforms; an empty selection: none
+    const selectedPlatforms: string[] = config.platforms ?? Object.keys(builtInPlatforms);
+    // Kept in insertion order: the selected built in platforms, then the new ones from customPlatforms
+    const platformsByKey = new Map<string, StorySharingPlatformDefinition>(
+        Object.entries(builtInPlatforms).filter(([key]) => selectedPlatforms.includes(key)));
+    // A row adds a platform, or changes the name, URL or icon of a built in one (also one not selected in platforms); hidden removes it
+    config.customPlatforms?.forEach(({key, name, url, icon, hidden}) => {
+        key = key?.trim();
+        if (!key) {
+            return;
+        }
+        if (hidden) {
+            platformsByKey.delete(key);
+            return;
+        }
+        const builtIn = Object.hasOwn(builtInPlatforms, key) ? builtInPlatforms[key as StorySharingBuiltInPlatform] : undefined;
+        const current = platformsByKey.get(key) || builtIn;
+        platformsByKey.set(key, {
+            name: name?.trim() || current?.name || key,
+            url: url?.trim() || current?.url,
+            icon: icon?.trim() || current?.icon || libraryIcons.share,
+        });
+    });
+    shownPlatforms = [...platformsByKey].filter(([key, {url}]) => key === 'copyLink' || url);
+    shareIcon = config.shareIcon?.trim() || libraryIcons.share;
 }
-
-const texts = extendableAttributes?.texts || {};
-const [label, shareText, copiedText, copyLinkText, emailText] = toRender ? [] : await Promise.all([
-    config.label?.trim() || texts.label || TranslationProvider.translate(context, 'Share article'),
-    texts.shareText || TranslationProvider.translate(context, 'Check out this article'),
-    texts.copiedText || TranslationProvider.translate(context, 'Link copied to the clipboard'),
-    texts.copyLinkText || TranslationProvider.translate(context, 'Copy link'),
-    texts.emailText || TranslationProvider.translate(context, 'E-mail'),
-]);
-// Share URL templates: {url}, {title} and {text} are replaced in the browser with the encoded values; copyLink has no URL
-const builtInPlatforms: Record<string, StorySharingPlatformDefinition> = {
-    facebook: {name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u={url}', Icon: defaultIcons.facebook},
-    email: {name: emailText, url: 'mailto:?subject={title}&body={text}%20{url}', Icon: defaultIcons.email},
-    x: {name: 'X', url: 'https://x.com/intent/post?url={url}', Icon: defaultIcons.x},
-    linkedin: {name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url={url}', Icon: defaultIcons.linkedin},
-    copyLink: {name: copyLinkText, Icon: defaultIcons.copyLink},
-};
-const allPlatforms: Record<string, StorySharingPlatformDefinition> = {share: {Icon: defaultIcons.share}};
-Object.entries(builtInPlatforms).forEach(([key, platform]) => {
-    if (!config.platforms?.length || config.platforms.includes(key)) {
-        allPlatforms[key] = platform;
-    }
-});
-// Rows of customPlatforms add platforms, or change the name, URL or icon of a built in one (key share: the icon of the toggle)
-(config.customPlatforms || []).forEach(({key, name, url, icon, hidden}) => {
-    key = key?.trim();
-    if (!key || (builtInPlatforms[key] && !allPlatforms[key])) {
-        return;
-    }
-    if (hidden) {
-        delete allPlatforms[key];
-        return;
-    }
-    const platform: StorySharingPlatformDefinition = {...allPlatforms[key]};
-    if (name?.trim()) {
-        platform.name = name.trim();
-    }
-    if (/^(https?:|mailto:|sms:|tel:)/i.test(url?.trim() || '')) {
-        platform.url = url.trim();
-    }
-    // One field for both: SVG code, drawn inline in currentColor (fills set in the code are kept), or the URL of an image file
-    const iconValue = icon?.trim() || '';
-    if (iconValue.startsWith('<') && /<svg[\s>]/i.test(iconValue)) {
-        platform.svg = iconValue.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-        delete platform.Icon;
-    } else if (/^(https?:\/\/|\/)/i.test(iconValue)) {
-        platform.src = iconValue;
-        delete platform.Icon;
-    }
-    allPlatforms[key] = platform;
-});
-const {share: toggleIcon, ...shownPlatforms} = allPlatforms;
-const platforms = Object.keys(shownPlatforms).filter(key => key === 'copyLink' || shownPlatforms[key].url);
 const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
 ---
 
@@ -83,20 +85,17 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
            data-native-share={String(config.nativeShare !== false)}>
         <button type="button" class="storySharingToggle" popovertarget={popupId} aria-label={label}>
             <span class="storySharingLabel">{label}</span>
-            <span class="storySharingCircle"><PlatformIcon platform={toggleIcon}/></span>
+            <span class="storySharingCircle"><StorySharingIcon icon={shareIcon}/></span>
         </button>
         <ul class="storySharingPopup" id={popupId} popover>
-            {platforms.map(platform => {
-                const {name, url} = shownPlatforms[platform];
-                return (
-                    <li>
-                        <button type="button" class="storySharingPlatform storySharingCircle" data-platform={platform}
-                                data-share-url={url} aria-label={name} title={name}>
-                            <PlatformIcon platform={shownPlatforms[platform]}/>
-                        </button>
-                    </li>
-                );
-            })}
+            {shownPlatforms.map(([key, {name, url, icon}]) => (
+                <li>
+                    <button type="button" class="storySharingPlatform storySharingCircle" data-platform={key}
+                            data-share-url={url} aria-label={name} title={name}>
+                        <StorySharingIcon icon={icon}/>
+                    </button>
+                </li>
+            ))}
         </ul>
         <p class="storySharingToast" role="status"></p>
     </div>
@@ -121,9 +120,6 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
                 navigator.share({title: document.title, text: shareText, url: shareUrl}).catch(() => {});
             });
         } else {
-            if (!navigator.clipboard) {
-                root.querySelector('[data-platform="copyLink"]')?.parentElement.remove();
-            }
             // Right edge under the right edge of the toggle, set before the popup is shown and again on resize while it is open
             const placePopup = () => {
                 const rect = toggle.getBoundingClientRect();
@@ -146,20 +142,21 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
                     return;
                 }
                 if (platform === 'copyLink') {
-                    navigator.clipboard.writeText(shareUrl).then(() => {
+                    // No Clipboard API (pages without HTTPS) or a refused write: the reader copies the link from a prompt
+                    (navigator.clipboard?.writeText(shareUrl) ?? Promise.reject()).then(() => {
                         // Emptied first, so screen readers announce the same text again after a second copy
                         toast.textContent = '';
                         clearTimeout(toastTimeout);
                         requestAnimationFrame(() => toast.textContent = copiedText);
                         toastTimeout = setTimeout(() => toast.textContent = '', 3000);
-                    }).catch(() => window.prompt(button.getAttribute('aria-label'), shareUrl)); // write refused: the reader copies the link from the prompt
+                    }).catch(() => window.prompt(button.getAttribute('aria-label'), shareUrl));
                 } else {
                     const values = {url: shareUrl, title: document.title, text: shareText};
                     const url = button.dataset.shareUrl.replace(/\{(url|title|text)\}/g, (match, key) => encodeURIComponent(values[key]));
-                    if (/^(https?:)?\/\//.test(url)) {
+                    if (/^https?:/i.test(url)) {
                         window.open(url, '_blank', 'noopener,width=600,height=400,left=200,top=200');
                     } else {
-                        location.href = url; // mailto:, sms: and app links
+                        location.href = url; // mailto:, sms:, tel: and app links (whatsapp: and others)
                     }
                 }
                 popup.hidePopover();
