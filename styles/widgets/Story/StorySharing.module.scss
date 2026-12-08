@@ -58,6 +58,21 @@
             height: 100%;
         }
 
+        // Icons from the configuration fill the middle half of the circle, like the built in glyphs (16 of 32 units)
+        .storySharingCustomIcon {
+            box-sizing: border-box;
+            display: flex;
+            padding: 25%;
+            fill: currentColor;
+
+            > svg,
+            > img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+            }
+        }
+
         .storySharingPopup {
             position: absolute;
             inset: auto;

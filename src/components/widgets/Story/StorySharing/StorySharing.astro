@@ -8,7 +8,7 @@ import {SiteContentType} from "../../../../types/types";
 import {TranslationProvider} from "../../../../providers/TranslationProvider";
 import type {StorySharingParams, StorySharingPlatformDefinition, StorySharingWidgetConfig} from "./types";
 import * as defaultIcons from "./icons";
-import _ from "lodash";
+import PlatformIcon from "./icons/PlatformIcon.astro";
 import styles from "../../../../../styles/widgets/Story/StorySharing.module.scss";
 
 const {context, widgetConfig, extendableAttributes} = Astro.props as StorySharingParams;
@@ -29,17 +29,49 @@ const [label, shareText, copiedText, copyLinkText, emailText] = toRender ? [] : 
     texts.emailText || TranslationProvider.translate(context, 'E-mail'),
 ]);
 // Share URL templates: {url}, {title} and {text} are replaced in the browser with the encoded values; copyLink has no URL
-const allPlatforms: Record<string, StorySharingPlatformDefinition> = _.merge({
-    facebook: {name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u={url}'},
-    email: {name: emailText, url: 'mailto:?subject={title}&body={text}%20{url}'},
-    x: {name: 'X', url: 'https://x.com/intent/post?url={url}'},
-    linkedin: {name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url={url}'},
-    copyLink: {name: copyLinkText},
-}, extendableAttributes?.platforms);
-const platforms = Object.keys(allPlatforms).filter(platform =>
-    (platform === 'copyLink' || allPlatforms[platform].url) && (!config.platforms?.length || config.platforms.includes(platform)));
-const icons = Object.assign({}, defaultIcons, _.omitBy(extendableAttributes?.icons, _.isNil));
-const ShareIcon = icons.share;
+const builtInPlatforms: Record<string, StorySharingPlatformDefinition> = {
+    facebook: {name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u={url}', Icon: defaultIcons.facebook},
+    email: {name: emailText, url: 'mailto:?subject={title}&body={text}%20{url}', Icon: defaultIcons.email},
+    x: {name: 'X', url: 'https://x.com/intent/post?url={url}', Icon: defaultIcons.x},
+    linkedin: {name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url={url}', Icon: defaultIcons.linkedin},
+    copyLink: {name: copyLinkText, Icon: defaultIcons.copyLink},
+};
+const allPlatforms: Record<string, StorySharingPlatformDefinition> = {share: {Icon: defaultIcons.share}};
+Object.entries(builtInPlatforms).forEach(([key, platform]) => {
+    if (!config.platforms?.length || config.platforms.includes(key)) {
+        allPlatforms[key] = platform;
+    }
+});
+// Rows of customPlatforms add platforms, or change the name, URL or icon of a built in one (key share: the icon of the toggle)
+(config.customPlatforms || []).forEach(({key, name, url, icon, hidden}) => {
+    key = key?.trim();
+    if (!key || (builtInPlatforms[key] && !allPlatforms[key])) {
+        return;
+    }
+    if (hidden) {
+        delete allPlatforms[key];
+        return;
+    }
+    const platform: StorySharingPlatformDefinition = {...allPlatforms[key]};
+    if (name?.trim()) {
+        platform.name = name.trim();
+    }
+    if (/^(https?:|mailto:|sms:|tel:)/i.test(url?.trim() || '')) {
+        platform.url = url.trim();
+    }
+    // One field for both: SVG code, drawn inline in currentColor (fills set in the code are kept), or the URL of an image file
+    const iconValue = icon?.trim() || '';
+    if (iconValue.startsWith('<') && /<svg[\s>]/i.test(iconValue)) {
+        platform.svg = iconValue.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+        delete platform.Icon;
+    } else if (/^(https?:\/\/|\/)/i.test(iconValue)) {
+        platform.src = iconValue;
+        delete platform.Icon;
+    }
+    allPlatforms[key] = platform;
+});
+const {share: toggleIcon, ...shownPlatforms} = allPlatforms;
+const platforms = Object.keys(shownPlatforms).filter(key => key === 'copyLink' || shownPlatforms[key].url);
 const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
 ---
 
@@ -51,17 +83,16 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
            data-native-share={String(config.nativeShare !== false)}>
         <button type="button" class="storySharingToggle" popovertarget={popupId} aria-label={label}>
             <span class="storySharingLabel">{label}</span>
-            <span class="storySharingCircle"><ShareIcon/></span>
+            <span class="storySharingCircle"><PlatformIcon platform={toggleIcon}/></span>
         </button>
         <ul class="storySharingPopup" id={popupId} popover>
             {platforms.map(platform => {
-                const Icon = icons[platform] || icons.share;
-                const {name, url} = allPlatforms[platform];
+                const {name, url} = shownPlatforms[platform];
                 return (
                     <li>
                         <button type="button" class="storySharingPlatform storySharingCircle" data-platform={platform}
                                 data-share-url={url} aria-label={name} title={name}>
-                            <Icon/>
+                            <PlatformIcon platform={shownPlatforms[platform]}/>
                         </button>
                     </li>
                 );

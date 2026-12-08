@@ -5,11 +5,24 @@ export type StorySharingPlatform = 'facebook' | 'email' | 'x' | 'linkedin' | 'co
 export interface StorySharingPlatformDefinition {
     name?: string,
     url?: string,
+    Icon?: any,
+    svg?: string,
+    src?: string,
+}
+
+// A row of the customPlatforms list in the widget configuration
+export interface StorySharingCustomPlatform {
+    readonly key?: string,
+    readonly name?: string,
+    readonly url?: string,
+    readonly icon?: string,
+    readonly hidden?: boolean,
 }
 
 export interface StorySharingWidgetConfig extends AbstractWidgetConfig {
     readonly label?: string,
-    readonly platforms?: (StorySharingPlatform | string)[],
+    readonly platforms?: StorySharingPlatform[],
+    readonly customPlatforms?: StorySharingCustomPlatform[],
     readonly nativeShare?: boolean,
 }
 
@@ -22,9 +35,7 @@ export interface StorySharingTexts {
 }
 
 export interface StorySharingExtendableAttributes {
-    icons?: Partial<Record<StorySharingPlatform | 'share' | string, any>>,
     texts?: StorySharingTexts,
-    platforms?: Record<string, StorySharingPlatformDefinition>,
 }
 
 export interface StorySharingParams extends WidgetParams {
