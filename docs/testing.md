@@ -50,6 +50,18 @@ import * as hatTestsHelper from "hat-ring-components/testDist/helpers/TestsHelpe
 |---|---|
 | `TestPerformance_imagesLoadingStrategy` | Every image is either lazy-loaded or explicitly preloaded |
 | `TestPerformance_visibleIframesLazyLoading` | Visible iframes are lazy-loaded |
+| `TestPerformance_imagesSingleSrc` | Every `<img>` in the raw HTML has at most one `src` and one `srcset` (5.0.0 rendered the untransformed original first) |
+| `TestPerformance_imagesScaled` | Loaded `img.RingImage` with an Accelerator Images transform is at most `maxOversizeFactor` (2) times its box in both dimensions – catches untransformed originals |
+
+### HTML and resources
+
+For framework and runtime upgrades: they check what a migration breaks without changing what the page shows.
+
+| Function | Checks |
+|---|---|
+| `TestHtml_rawIntegrity` | In the raw HTML: no tag with an attribute twice, no `id` twice (`idsToSkip`, `checkDuplicateIds`), canonical and `og:url` on the tested host, no URLs of internal hosts (localhost, `*.svc.cluster.local`) on a public page, every JSON-LD block parses |
+| `TestHtml_headResources` | At least `minFontPreloads` `<link rel="preload" as="font">` (React 7 stripped them from HtmlInsert), and every font preload, stylesheet and script of the site answers 200 with a body |
+| `TestHtml_textWithoutLeadingWhitespace` | Headings (`selector`, default h1–h3) do not start with whitespace – Astro 7 `compressHTML: true` turns line breaks between tags into spaces that end up in `textContent` |
 
 ### Behaviour
 
@@ -74,6 +86,7 @@ Both accept selector overrides so they work against project-specific markup.
 | `TestsHelper_elementContainsText` | Asserts text content |
 | `TestsHelper_setupPageRoutes` | Request interception — block or stub third-party traffic |
 | `TestsHelper_attachDOMAtFailedTests({ playwrightTest })` | Attaches the rendered DOM to failed test reports |
+| `TestsHelper_installPageGuards({ playwrightTest, ownHosts, ignore })` | Fails every test of the file in which the page had a JavaScript error, a console error of the site's own scripts, an HTTP error (>= 400) or a failed request of the site's hosts – also when all steps passed. Third parties and aborted requests are not counted; `ignore` takes regular expressions for expected errors |
 
 ---
 
@@ -86,6 +99,7 @@ import * as hatTests from "hat-ring-components/testDist/tests";
 import * as hatTestsHelper from "hat-ring-components/testDist/helpers/TestsHelper";
 
 hatTestsHelper.TestsHelper_attachDOMAtFailedTests({ playwrightTest });
+hatTestsHelper.TestsHelper_installPageGuards({ playwrightTest });
 
 test("article detail", async ({ page }) => {
     const url = "https://example.test/section/article-slug";
@@ -126,6 +140,9 @@ One spec per content type, each pinned to a stable URL:
 | List / category | The above plus pagination links and infinite scroll |
 | Article detail | The above plus `NewsArticle` structured data and the gallery lightbox |
 | Author | The above plus `Person` structured data |
+| Every spec | `TestsHelper_installPageGuards`, and on each content type `TestPerformance_imagesSingleSrc`, `TestPerformance_imagesScaled`, `TestHtml_rawIntegrity`, `TestHtml_headResources`, `TestHtml_textWithoutLeadingWhitespace` |
+
+Run the specs locally against the **production build** (`astro build` + the server of the project) before a framework or runtime upgrade goes out, not only against `astro dev`: whitespace handling, CSS minification, the adapter mode and React server rendering differ only in the build.
 
 Because the assertions live in the library, upgrading it can surface new checks — this is intended:
 the suites encode the platform's current SEO and performance expectations.

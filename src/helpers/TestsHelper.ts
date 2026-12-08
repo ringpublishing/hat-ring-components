@@ -107,3 +107,84 @@ export async function TestsHelper_setupPageRoutes(
         });
     }
 }
+
+/**
+ * Hosts of the tested site: the host of the page without the first label (www.aerotelegraph.com -> aerotelegraph.com,
+ * so assets.aerotelegraph.com counts as well), plus ocdn.eu (CMS images and logos). `localhost` stays `localhost`.
+ */
+function TestsHelper_isSiteHost(url: string, pageUrl: string, ownHosts?: string[]): boolean {
+    let host: string;
+    try {
+        host = new URL(url).hostname;
+    } catch {
+        return false;
+    }
+    let hosts = ownHosts;
+    if (!hosts) {
+        let pageHost = 'localhost';
+        try {
+            pageHost = new URL(pageUrl).hostname;
+        } catch {
+            // about:blank before the first navigation
+        }
+        const labels = pageHost.split('.');
+        hosts = [labels.length > 2 ? labels.slice(-2).join('.') : pageHost, 'ocdn.eu'];
+    }
+    return hosts.some(siteHost => host === siteHost || host.endsWith('.' + siteHost) && siteHost !== 'ocdn.eu');
+}
+
+const pageGuardIssues = new WeakMap<Page, string[]>();
+
+/**
+ * Fails every test of the file in which the page had a JavaScript error, a console error from the site's own scripts,
+ * an HTTP error (>= 400) of the site's own requests or a failed request of the site – also when all its steps passed.
+ * Requests aborted by navigation (net::ERR_ABORTED), third-party hosts and "Failed to load resource" console lines of
+ * third parties are not counted. Call it once per spec file, like TestsHelper_attachDOMAtFailedTests.
+ *
+ * @param ownHosts  hosts of the site (subdomains included); default: the tested page's site and ocdn.eu
+ * @param ignore    messages matching one of these are not counted
+ */
+export function TestsHelper_installPageGuards({playwrightTest, ownHosts, ignore = []}: {playwrightTest: PlaywrightTest, ownHosts?: string[], ignore?: RegExp[]}) {
+    playwrightTest.test.beforeEach(async ({page}) => {
+        const issues: string[] = [];
+        pageGuardIssues.set(page, issues);
+        const add = (message: string) => {
+            if (!ignore.some(pattern => pattern.test(message))) {
+                issues.push(message);
+            }
+        };
+        const isSite = (url: string) => TestsHelper_isSiteHost(url, page.url(), ownHosts);
+
+        page.on('pageerror', error => add(`JavaScript error: ${error.message}`));
+        page.on('console', message => {
+            if (message.type() !== 'error' || /^Failed to load resource/.test(message.text())) {
+                return;
+            }
+            const location = message.location()?.url || '';
+            if (location && !isSite(location)) {
+                return;
+            }
+            add(`console.error: ${message.text()} (${location || 'inline script'})`);
+        });
+        page.on('response', response => {
+            if (response.status() >= 400 && isSite(response.url())) {
+                add(`HTTP ${response.status()}: ${response.url()}`);
+            }
+        });
+        page.on('requestfailed', request => {
+            const errorText = request.failure()?.errorText || '';
+            if (!errorText.includes('ERR_ABORTED') && isSite(request.url())) {
+                add(`request failed (${errorText}): ${request.url()}`);
+            }
+        });
+    });
+
+    playwrightTest.test.afterEach(async ({page}) => {
+        const issues = [...new Set(pageGuardIssues.get(page) || [])];
+        if (!issues.length) {
+            return;
+        }
+        await playwrightTest.test.info().attach('page guard issues', {body: issues.join('\n'), contentType: 'text/plain'});
+        playwrightTest.expect(issues, `The page had JavaScript errors or failed requests of the site:\n${issues.slice(0, 20).join('\n')}`).toEqual([]);
+    });
+}
