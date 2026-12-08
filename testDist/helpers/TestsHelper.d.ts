@@ -49,3 +49,8 @@ export declare function TestsHelper_attachDOMAtFailedTests({ playwrightTest }: {
 export declare function TestsHelper_setupPageRoutes(page: Page, { domains }?: {
     domains?: string[];
 }): Promise<void>;
+export declare function TestsHelper_installPageGuards({ playwrightTest, ownHosts, ignore }: {
+    playwrightTest: PlaywrightTest;
+    ownHosts?: string[];
+    ignore?: RegExp[];
+}): void;
