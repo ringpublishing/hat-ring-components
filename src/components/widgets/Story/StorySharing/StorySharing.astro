@@ -6,7 +6,7 @@ import {
 } from "../../../../helpers/WidgetHelper";
 import {SiteContentType} from "../../../../types/types";
 import {TranslationProvider} from "../../../../providers/TranslationProvider";
-import type {StorySharingParams, StorySharingPlatform, StorySharingWidgetConfig} from "./types";
+import type {StorySharingParams, StorySharingPlatformDefinition, StorySharingWidgetConfig} from "./types";
 import * as defaultIcons from "./icons";
 import _ from "lodash";
 import styles from "../../../../../styles/widgets/Story/StorySharing.module.scss";
@@ -14,7 +14,6 @@ import styles from "../../../../../styles/widgets/Story/StorySharing.module.scss
 const {context, widgetConfig, extendableAttributes} = Astro.props as StorySharingParams;
 
 const config: StorySharingWidgetConfig = widgetConfig || {};
-const allPlatforms: StorySharingPlatform[] = ['facebook', 'email', 'x', 'linkedin', 'copyLink'];
 
 let toRender: boolean | string = false;
 if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHideWidget(config, context)) {
@@ -29,14 +28,16 @@ const [label, shareText, copiedText, copyLinkText, emailText] = toRender ? [] : 
     texts.copyLinkText || TranslationProvider.translate(context, 'Copy link'),
     texts.emailText || TranslationProvider.translate(context, 'E-mail'),
 ]);
-const platformNames: Record<StorySharingPlatform, string> = {
-    facebook: 'Facebook',
-    email: emailText,
-    x: 'X',
-    linkedin: 'LinkedIn',
-    copyLink: copyLinkText,
-};
-const platforms = config.platforms?.length ? allPlatforms.filter(platform => config.platforms.includes(platform)) : allPlatforms;
+// Share URL templates: {url}, {title} and {text} are replaced in the browser with the encoded values; copyLink has no URL
+const allPlatforms: Record<string, StorySharingPlatformDefinition> = _.merge({
+    facebook: {name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u={url}'},
+    email: {name: emailText, url: 'mailto:?subject={title}&body={text}%20{url}'},
+    x: {name: 'X', url: 'https://x.com/intent/post?url={url}'},
+    linkedin: {name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url={url}'},
+    copyLink: {name: copyLinkText},
+}, extendableAttributes?.platforms);
+const platforms = Object.keys(allPlatforms).filter(platform =>
+    (platform === 'copyLink' || allPlatforms[platform].url) && (!config.platforms?.length || config.platforms.includes(platform)));
 const icons = Object.assign({}, defaultIcons, _.omitBy(extendableAttributes?.icons, _.isNil));
 const ShareIcon = icons.share;
 const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
@@ -54,11 +55,12 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
         </button>
         <ul class="storySharingPopup" id={popupId} popover>
             {platforms.map(platform => {
-                const Icon = icons[platform];
+                const Icon = icons[platform] || icons.share;
+                const {name, url} = allPlatforms[platform];
                 return (
                     <li>
                         <button type="button" class="storySharingPlatform storySharingCircle" data-platform={platform}
-                                aria-label={platformNames[platform]} title={platformNames[platform]}>
+                                data-share-url={url} aria-label={name} title={name}>
                             <Icon/>
                         </button>
                     </li>
@@ -70,11 +72,6 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 <script>
-    const shareUrls = {
-        facebook: 'https://www.facebook.com/sharer/sharer.php?u=',
-        x: 'https://x.com/intent/post?url=',
-        linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=',
-    };
     const useNativeShare = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
     const shareUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.href;
 
@@ -125,10 +122,14 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
                         requestAnimationFrame(() => toast.textContent = copiedText);
                         toastTimeout = setTimeout(() => toast.textContent = '', 3000);
                     }).catch(() => window.prompt(button.getAttribute('aria-label'), shareUrl)); // write refused: the reader copies the link from the prompt
-                } else if (platform === 'email') {
-                    location.href = `mailto:?subject=${encodeURIComponent(document.title)}&body=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
                 } else {
-                    window.open(shareUrls[platform] + encodeURIComponent(shareUrl), '_blank', 'noopener,width=600,height=400,left=200,top=200');
+                    const values = {url: shareUrl, title: document.title, text: shareText};
+                    const url = button.dataset.shareUrl.replace(/\{(url|title|text)\}/g, (match, key) => encodeURIComponent(values[key]));
+                    if (/^(https?:)?\/\//.test(url)) {
+                        window.open(url, '_blank', 'noopener,width=600,height=400,left=200,top=200');
+                    } else {
+                        location.href = url; // mailto:, sms: and app links
+                    }
                 }
                 popup.hidePopover();
             });

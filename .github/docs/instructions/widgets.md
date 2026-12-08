@@ -445,7 +445,7 @@ let response = widgetConfig?.response
 - **StoryDate** — Renders publication/modification dates
 - **StoryTaxonomyList** — Renders tags and categories for the story
 - **GooglePreferredSource** — Link or button (`displayType`) to add the site as a preferred source in Google Search (Google script only with TCF consent, otherwise a deeplink); text from `text` or translated (`TranslationProvider`); sites style it via `cssModules.GooglePreferredSource` and can replace the Google logo with `extendableAttributes.Icon` from a local wrapper widget (like BasicWidget itemParts)
-- **StorySharing** — Share button on story pages: native share sheet on touch devices (`nativeShare`), otherwise a `popover` with Facebook, e-mail, X, LinkedIn and copy link (`platforms`); texts from `label` or translated (`TranslationProvider`), or `extendableAttributes.texts`; icons replaceable per key with `extendableAttributes.icons` from a local wrapper widget; colours via `--storySharing-*` custom properties and `cssModules.StorySharing` (see docs/widget-catalog.md)
+- **StorySharing** — Share button on story pages: native share sheet on touch devices (`nativeShare`), otherwise a `popover` with Facebook, e-mail, X, LinkedIn and copy link (`platforms`); texts from `label` or translated (`TranslationProvider`), or `extendableAttributes.texts`; icons replaceable per key with `extendableAttributes.icons` and extra platforms (`{key: {name, url}}`, URL template) with `extendableAttributes.platforms` from a local wrapper widget; colours via `--storySharing-*` custom properties and `cssModules.StorySharing` (see docs/widget-catalog.md)
 
 ---
 
