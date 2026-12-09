@@ -14,7 +14,6 @@ export interface StorySharingPlatformDefinition {
 
 // A row of the customPlatforms list in the widget configuration
 export interface StorySharingCustomPlatform {
-    readonly key?: string,
     readonly name?: string,
     readonly url?: string,
     readonly icon?: string,
@@ -29,6 +28,7 @@ export interface StorySharingWidgetConfig extends AbstractWidgetConfig {
 }
 
 export interface StorySharingTexts {
+    // Accessible name of the share button when the label param is empty
     label?: string,
     shareText?: string,
     copiedText?: string,

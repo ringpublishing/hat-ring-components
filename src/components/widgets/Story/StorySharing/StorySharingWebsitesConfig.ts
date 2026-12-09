@@ -24,12 +24,12 @@ export let StorySharingWebsitesConfig = {
                 ...AbstractWebsitesWidgetConfigParamsDescription,
                 "label": {
                     "name": "Label",
-                    "description": "Text next to the share button. Empty: the translation (Translations) of \"Share article\" for the site language",
+                    "description": "Text next to the share button. Empty: no text",
                     "type": "textfield"
                 },
                 "platforms": {
                     "name": "Share buttons",
-                    "description": "Library buttons in the popup, always in this order. Empty: none (only the custom share buttons)",
+                    "description": "Default buttons, in this order",
                     "type": "select",
                     "allowBlank": true,
                     "multiSelect": true,
@@ -44,25 +44,24 @@ export let StorySharingWebsitesConfig = {
                 },
                 "customPlatforms": {
                     "name": "Custom share buttons",
-                    "description": "One row per button. A new key adds a button after the library ones; the key of a library button (facebook, email, x, linkedin, copyLink) changes it, also when it is not selected in Share buttons. name: label for screen readers and tooltip (empty: the library name, else the key). url: share address, {url}, {title} and {text} are replaced with the article URL, its title and the share text; http(s) opens a popup window, other addresses (mailto:, sms:, whatsapp:...) open in the same tab; a button without an address is not shown. icon: SVG code (starting with <, drawn in the icon colour of the site unless the code sets its own fill) or the address of an image file (empty: the library icon, else the share icon). To remove a library button, unselect it in Share buttons; to remove a custom one, delete its row",
+                    "description": "Added after the default buttons",
                     "type": "treeobject",
                     "properties": [
-                        {"name": "key", "type": "textfield"},
-                        {"name": "name", "type": "textfield"},
-                        {"name": "url", "type": "textfield"},
-                        {"name": "icon", "type": "code"}
+                        {"name": "name", "type": "textfield", "description": "Button name, e.g. WhatsApp"},
+                        {"name": "url", "type": "textfield", "description": "Share link; {url} = article link, {title} = article title"},
+                        {"name": "icon", "type": "code", "description": "SVG code or image URL"}
                     ],
                     "required": false
                 },
                 "shareIcon": {
                     "name": "Share button icon",
-                    "description": "Icon of the button that opens the popup: SVG code (starting with <, drawn in the icon colour of the site unless the code sets its own fill) or the address of an image file. Empty: the library icon",
+                    "description": "SVG code or image URL. Empty: default icon",
                     "type": "code",
                     "required": false
                 },
                 "nativeShare": {
                     "name": "Native share",
-                    "description": "On touch devices (phones, tablets) whose browser supports it, open the share sheet of the device instead of the popup",
+                    "description": "Phones and tablets: the system share sheet instead of the popup",
                     "type": "checkbox"
                 },
             }

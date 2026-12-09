@@ -60,24 +60,25 @@ Most content widgets additionally expose `cacheTTL` (seconds).
 
 **Behaviour**
 - Shared URL: the canonical URL (`link rel="canonical"`), else the current page URL.
-- Touch devices (`pointer: coarse`) whose browser has `navigator.share`, with `nativeShare` on: the click opens the share sheet of the device; the label is hidden, the button keeps it as `aria-label`.
+- Touch devices (`pointer: coarse`) whose browser has `navigator.share`, with `nativeShare` on: the click opens the share sheet of the device; the label is hidden.
 - Otherwise a popup (`popover`: closes on Escape and on a click outside, focus returns to the button) under the right edge of the button. Web addresses open in a popup window, other addresses (`mailto:`, `sms:`, `whatsapp:`...) in the same tab. Copy link writes the URL to the clipboard and shows a toast (`role="status"`); without the Clipboard API (pages without HTTPS) or when the write is refused, a prompt shows the URL to copy.
 - While the popup is open the label is invisible but keeps its width, so the button does not move. The widget is hidden until its script has run.
 
-**Share buttons (Website Manager)**
-- `platforms`: library buttons Facebook, e-mail, X, LinkedIn and copy link, always in this order. No selection: none of them (only `customPlatforms`).
-- `customPlatforms`: one row per button (`key`, `name`, `url`, `icon`). A new `key` adds a button after the library ones; the key of a library button (`facebook`, `email`, `x`, `linkedin`, `copyLink`) changes its name, address or icon, also when it is not selected in `platforms`. A library button is removed by unselecting it in `platforms`, a custom one by deleting its row.
-  - `name`: `aria-label` and tooltip; empty: the library name, else the key.
-  - `url`: share address; `{url}`, `{title}` and `{text}` are replaced with the encoded canonical URL, page title and share text. A button without an address is not shown (copy link needs none).
-  - `icon`: SVG code (starts with `<`; drawn inline, `fill` is `currentColor` unless the code sets its own) or the address of an image file (drawn with `<img>` in its own colours). Both fill the middle half of the circle, like the library icons. Empty: the library icon, else the share icon.
+**Website Manager**
+- `label`: text next to the button; empty: no text. The button is always named (`aria-label`): the label, else `texts.label`, else the translation of `Share article`.
+- `platforms`: default buttons Facebook, e-mail, X, LinkedIn and copy link, always in this order. No selection: none of them. A configuration saved before this param existed shows all of them.
+- `customPlatforms`: extra buttons after the default ones, one row each; a row without `name` or `url` is skipped.
+  - `name`: `aria-label` and tooltip.
+  - `url`: share address; `{url}`, `{title}` and `{text}` are replaced with the encoded canonical URL, page title and share text.
+  - `icon`: SVG code (starts with `<`; drawn inline, `fill` is `currentColor` unless the code sets its own) or an image URL (drawn with `<img>`). Empty: the share icon.
 - `shareIcon`: icon of the button that opens the popup, the same format as `icon`.
 - The configuration is trusted like the HTML of `htmlInsert`: SVG code and addresses are used as they are.
 
-Example row: `key` `whatsapp`, `name` `WhatsApp`, `url` `https://wa.me/?text={text}%20{url}`, `icon` `<svg viewBox="0 0 24 24"><path d="…"/></svg>`.
+Example row: `name` `WhatsApp`, `url` `https://wa.me/?text={text}%20{url}`, `icon` `<svg viewBox="0 0 24 24"><path d="…"/></svg>`.
 
-**Texts:** `label`, otherwise `TranslationProvider` translations of `Share article`, `Check out this article` (native share text, e-mail body), `Link copied to the clipboard`, `Copy link`, `E-mail`; add them to the Translations configuration. A site can pass them from a local widget that renders the library one with `extendableAttributes={{texts: {...}}}` (keys `label`, `shareText`, `copiedText`, `copyLinkText`, `emailText`; Grid passes no `extendableAttributes`).
+**Texts:** translations (`TranslationProvider`) of `Share article` (button name when `label` is empty), `Check out this article` (native share text, e-mail body), `Link copied to the clipboard`, `Copy link`, `E-mail`; add them to the Translations configuration. A site can pass them from a local widget that renders the library one with `extendableAttributes={{texts: {...}}}` (keys `label`, `shareText`, `copiedText`, `copyLinkText`, `emailText`; Grid passes no `extendableAttributes`).
 
-**Styles:** layout and neutral colours in the library. A site sets the colours with the custom properties `--storySharing-*` (iconColor, toggleBackground, toggleHoverBackground, activeBackground, activeColor, platformBackground, platformBorder, platformHoverBackground, popupBackground, popupBorder, toastBackground, toastColor, circleSize) and the rest in its module (`cssModules.StorySharing`; classes `storySharingToggle`, `storySharingLabel`, `storySharingCircle`, `storySharingIcon`, `storySharingCustomIcon`, `storySharingPopup`, `storySharingPlatform`, `storySharingToast`; on the root `storySharingReady` and `storySharingNative`). One button: `.storySharingPlatform[data-platform="x"]`.
+**Styles:** layout and neutral colours in the library. A site sets the colours with the custom properties `--storySharing-*` (iconColor, toggleBackground, toggleHoverBackground, activeBackground, activeColor, platformBackground, platformBorder, platformHoverBackground, popupBackground, popupBorder, toastBackground, toastColor, circleSize) and the rest in its module (`cssModules.StorySharing`; classes `storySharingToggle`, `storySharingLabel`, `storySharingCircle`, `storySharingIcon`, `storySharingCustomIcon`, `storySharingPopup`, `storySharingPlatform`, `storySharingToast`; on the root `storySharingReady` and `storySharingNative`). One button: `.storySharingPlatform[data-platform="x"]`; custom buttons have `data-platform="custom"`.
 
 **Tests:** `TestStorySharing_popup` and `TestStorySharing_nativeShare`, see [testing](./testing.md).
 

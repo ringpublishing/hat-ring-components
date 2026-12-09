@@ -23,6 +23,7 @@ const config: StorySharingWidgetConfig = widgetConfig || {};
 
 let toRender: boolean | string = false;
 let label = '';
+let accessibleName = '';
 let shareText = '';
 let copiedText = '';
 let shareIcon: StorySharingIconSource = libraryIcons.share;
@@ -33,8 +34,10 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
     const texts = extendableAttributes?.texts || {};
     let copyLinkText = '';
     let emailText = '';
-    [label, shareText, copiedText, copyLinkText, emailText] = await Promise.all([
-        config.label?.trim() || texts.label || TranslationProvider.translate(context, 'Share article'),
+    // An empty label shows none; the toggle is then named by the translated text
+    label = config.label?.trim() || '';
+    [accessibleName, shareText, copiedText, copyLinkText, emailText] = await Promise.all([
+        label || texts.label || TranslationProvider.translate(context, 'Share article'),
         texts.shareText || TranslationProvider.translate(context, 'Check out this article'),
         texts.copiedText || TranslationProvider.translate(context, 'Link copied to the clipboard'),
         texts.copyLinkText || TranslationProvider.translate(context, 'Copy link'),
@@ -50,24 +53,13 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
     };
     // No platforms param (configurations saved before it existed): all built in platforms; an empty selection: none
     const selectedPlatforms: string[] = config.platforms ?? Object.keys(builtInPlatforms);
-    // Kept in insertion order: the selected built in platforms, then the new ones from customPlatforms
-    const platformsByKey = new Map<string, StorySharingPlatformDefinition>(
-        Object.entries(builtInPlatforms).filter(([key]) => selectedPlatforms.includes(key)));
-    // A row adds a platform, or changes the name, URL or icon of a built in one (also one not selected in platforms)
-    config.customPlatforms?.forEach(({key, name, url, icon}) => {
-        key = key?.trim();
-        if (!key) {
-            return;
-        }
-        const builtIn = Object.hasOwn(builtInPlatforms, key) ? builtInPlatforms[key as StorySharingBuiltInPlatform] : undefined;
-        const current = platformsByKey.get(key) || builtIn;
-        platformsByKey.set(key, {
-            name: name?.trim() || current?.name || key,
-            url: url?.trim() || current?.url,
-            icon: icon?.trim() || current?.icon || libraryIcons.share,
-        });
-    });
-    shownPlatforms = [...platformsByKey].filter(([key, {url}]) => key === 'copyLink' || url);
+    // The selected built in platforms in their fixed order, then the custom ones that have a name and a URL
+    shownPlatforms = [
+        ...Object.entries(builtInPlatforms).filter(([key]) => selectedPlatforms.includes(key)),
+        ...(config.customPlatforms || []).filter(({name, url}) => name?.trim() && url?.trim())
+            .map(({name, url, icon}): [string, StorySharingPlatformDefinition] =>
+                ['custom', {name: name.trim(), url: url.trim(), icon: icon?.trim() || libraryIcons.share}]),
+    ];
     shareIcon = config.shareIcon?.trim() || libraryIcons.share;
 }
 const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
@@ -79,8 +71,8 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
            data-share-text={shareText}
            data-copied-text={copiedText}
            data-native-share={String(config.nativeShare !== false)}>
-        <button type="button" class="storySharingToggle" popovertarget={popupId} aria-label={label}>
-            <span class="storySharingLabel">{label}</span>
+        <button type="button" class="storySharingToggle" popovertarget={popupId} aria-label={accessibleName}>
+            {label && <span class="storySharingLabel">{label}</span>}
             <span class="storySharingCircle"><StorySharingIcon icon={shareIcon}/></span>
         </button>
         <ul class="storySharingPopup" id={popupId} popover>
