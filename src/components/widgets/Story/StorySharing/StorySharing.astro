@@ -53,14 +53,10 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
     // Kept in insertion order: the selected built in platforms, then the new ones from customPlatforms
     const platformsByKey = new Map<string, StorySharingPlatformDefinition>(
         Object.entries(builtInPlatforms).filter(([key]) => selectedPlatforms.includes(key)));
-    // A row adds a platform, or changes the name, URL or icon of a built in one (also one not selected in platforms); hidden removes it
-    config.customPlatforms?.forEach(({key, name, url, icon, hidden}) => {
+    // A row adds a platform, or changes the name, URL or icon of a built in one (also one not selected in platforms)
+    config.customPlatforms?.forEach(({key, name, url, icon}) => {
         key = key?.trim();
         if (!key) {
-            return;
-        }
-        if (hidden) {
-            platformsByKey.delete(key);
             return;
         }
         const builtIn = Object.hasOwn(builtInPlatforms, key) ? builtInPlatforms[key as StorySharingBuiltInPlatform] : undefined;

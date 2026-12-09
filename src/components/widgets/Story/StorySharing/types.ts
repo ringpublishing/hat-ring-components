@@ -18,7 +18,6 @@ export interface StorySharingCustomPlatform {
     readonly name?: string,
     readonly url?: string,
     readonly icon?: string,
-    readonly hidden?: boolean,
 }
 
 export interface StorySharingWidgetConfig extends AbstractWidgetConfig {

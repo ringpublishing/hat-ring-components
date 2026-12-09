@@ -44,14 +44,13 @@ export let StorySharingWebsitesConfig = {
                 },
                 "customPlatforms": {
                     "name": "Custom share buttons",
-                    "description": "One row per button. A new key adds a button after the library ones; the key of a library button (facebook, email, x, linkedin, copyLink) changes it, also when it is not selected in Share buttons. name: label for screen readers and tooltip (empty: the library name, else the key). url: share address, {url}, {title} and {text} are replaced with the article URL, its title and the share text; http(s) opens a popup window, other addresses (mailto:, sms:, whatsapp:...) open in the same tab; a button without an address is not shown. icon: SVG code (starting with <, drawn in the icon colour of the site unless the code sets its own fill) or the address of an image file (empty: the library icon, else the share icon). hidden: removes the button",
+                    "description": "One row per button. A new key adds a button after the library ones; the key of a library button (facebook, email, x, linkedin, copyLink) changes it, also when it is not selected in Share buttons. name: label for screen readers and tooltip (empty: the library name, else the key). url: share address, {url}, {title} and {text} are replaced with the article URL, its title and the share text; http(s) opens a popup window, other addresses (mailto:, sms:, whatsapp:...) open in the same tab; a button without an address is not shown. icon: SVG code (starting with <, drawn in the icon colour of the site unless the code sets its own fill) or the address of an image file (empty: the library icon, else the share icon). To remove a library button, unselect it in Share buttons; to remove a custom one, delete its row",
                     "type": "treeobject",
                     "properties": [
                         {"name": "key", "type": "textfield"},
                         {"name": "name", "type": "textfield"},
                         {"name": "url", "type": "textfield"},
-                        {"name": "icon", "type": "code"},
-                        {"name": "hidden", "type": "checkbox"}
+                        {"name": "icon", "type": "code"}
                     ],
                     "required": false
                 },

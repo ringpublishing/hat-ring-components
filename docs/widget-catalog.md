@@ -66,7 +66,7 @@ Most content widgets additionally expose `cacheTTL` (seconds).
 
 **Share buttons (Website Manager)**
 - `platforms`: library buttons Facebook, e-mail, X, LinkedIn and copy link, always in this order. No selection: none of them (only `customPlatforms`).
-- `customPlatforms`: one row per button (`key`, `name`, `url`, `icon`, `hidden`). A new `key` adds a button after the library ones; the key of a library button (`facebook`, `email`, `x`, `linkedin`, `copyLink`) changes its name, address or icon, also when it is not selected in `platforms`; `hidden` removes the button.
+- `customPlatforms`: one row per button (`key`, `name`, `url`, `icon`). A new `key` adds a button after the library ones; the key of a library button (`facebook`, `email`, `x`, `linkedin`, `copyLink`) changes its name, address or icon, also when it is not selected in `platforms`. A library button is removed by unselecting it in `platforms`, a custom one by deleting its row.
   - `name`: `aria-label` and tooltip; empty: the library name, else the key.
   - `url`: share address; `{url}`, `{title}` and `{text}` are replaced with the encoded canonical URL, page title and share text. A button without an address is not shown (copy link needs none).
   - `icon`: SVG code (starts with `<`; drawn inline, `fill` is `currentColor` unless the code sets its own) or the address of an image file (drawn with `<img>` in its own colours). Both fill the middle half of the circle, like the library icons. Empty: the library icon, else the share icon.
