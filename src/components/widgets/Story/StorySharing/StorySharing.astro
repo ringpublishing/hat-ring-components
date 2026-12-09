@@ -8,7 +8,6 @@ import {SiteContentType} from "../../../../types/types";
 import {TranslationProvider} from "../../../../providers/TranslationProvider";
 import type {
     StorySharingBuiltInPlatform,
-    StorySharingIconSource,
     StorySharingParams,
     StorySharingPlatformDefinition,
     StorySharingWidgetConfig
@@ -26,7 +25,6 @@ let label = '';
 let accessibleName = '';
 let shareText = '';
 let copiedText = '';
-let shareIcon: StorySharingIconSource = libraryIcons.share;
 let shownPlatforms: [string, StorySharingPlatformDefinition][] = [];
 if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHideWidget(config, context)) {
     toRender = WidgetHelper_renderEmptyWidget(config);
@@ -60,7 +58,6 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
             .map(({name, url, icon}): [string, StorySharingPlatformDefinition] =>
                 ['custom', {name: name.trim(), url: url.trim(), icon: icon?.trim() || libraryIcons.share}]),
     ];
-    shareIcon = config.shareIcon?.trim() || libraryIcons.share;
 }
 const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
 ---
@@ -73,7 +70,7 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
            data-native-share={String(config.nativeShare !== false)}>
         <button type="button" class="storySharingToggle" popovertarget={popupId} aria-label={accessibleName}>
             {label && <span class="storySharingLabel">{label}</span>}
-            <span class="storySharingCircle"><StorySharingIcon icon={shareIcon}/></span>
+            <span class="storySharingCircle"><StorySharingIcon icon={libraryIcons.share}/></span>
         </button>
         <ul class="storySharingPopup" id={popupId} popover>
             {shownPlatforms.map(([key, {name, url, icon}]) => (
