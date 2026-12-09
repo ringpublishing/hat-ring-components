@@ -20,4 +20,5 @@ __exportStar(require("./suites/socialMedia.test"), exports);
 __exportStar(require("./suites/lightbox.test"), exports);
 __exportStar(require("./suites/list.test"), exports);
 __exportStar(require("./suites/storySharing.test"), exports);
+__exportStar(require("./suites/html.test"), exports);
 //# sourceMappingURL=index.js.map
