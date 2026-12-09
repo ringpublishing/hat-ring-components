@@ -25,14 +25,14 @@ let label = '';
 let accessibleName = '';
 let shareText = '';
 let copiedText = '';
-let shownPlatforms: [string, StorySharingPlatformDefinition][] = [];
+let shownPlatforms: [StorySharingBuiltInPlatform | 'custom', StorySharingPlatformDefinition][] = [];
 if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHideWidget(config, context)) {
     toRender = WidgetHelper_renderEmptyWidget(config);
 } else {
     const texts = extendableAttributes?.texts || {};
     let copyLinkText = '';
     let emailText = '';
-    // An empty label shows none; the toggle is then named by the translated text
+    // An empty label shows none; the toggle is then named by texts.label or the translated text
     label = config.label?.trim() || '';
     [accessibleName, shareText, copiedText, copyLinkText, emailText] = await Promise.all([
         label || texts.label || TranslationProvider.translate(context, 'Share article'),
@@ -49,13 +49,13 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
         linkedin: {name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url={url}', icon: libraryIcons.linkedin},
         copyLink: {name: copyLinkText, icon: libraryIcons.copyLink},
     };
-    // No platforms param (configurations saved before it existed): all built in platforms; an empty selection: none
+    // No platforms param (configurations saved without it, e.g. upday widgets from before this widget used the library): all built in platforms; an empty selection: none
     const selectedPlatforms: string[] = config.platforms ?? Object.keys(builtInPlatforms);
     // The selected built in platforms in their fixed order, then the custom ones that have a name and a URL
     shownPlatforms = [
-        ...Object.entries(builtInPlatforms).filter(([key]) => selectedPlatforms.includes(key)),
+        ...(Object.entries(builtInPlatforms) as [StorySharingBuiltInPlatform, StorySharingPlatformDefinition][]).filter(([key]) => selectedPlatforms.includes(key)),
         ...(config.customPlatforms || []).filter(({name, url}) => name?.trim() && url?.trim())
-            .map(({name, url, icon}): [string, StorySharingPlatformDefinition] =>
+            .map(({name, url, icon}): ['custom', StorySharingPlatformDefinition] =>
                 ['custom', {name: name.trim(), url: url.trim(), icon: icon?.trim() || libraryIcons.share}]),
     ];
 }

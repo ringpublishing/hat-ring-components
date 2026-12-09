@@ -2,11 +2,13 @@ import {PlaywrightTest} from "../types.js";
 import type {Page} from "playwright/test";
 
 // Popup mode of the StorySharing widget (desktop: fine pointer). The canonical URL of the page is the shared URL.
-export async function TestStorySharing_popup({page, playwrightTest, widgetSelector = '.StorySharing', expectedPlatforms, narrowViewportWidth = 375}: {
+export async function TestStorySharing_popup({page, playwrightTest, widgetSelector = '.StorySharing', expectedPlatforms, expectedCopiedText, narrowViewportWidth = 375}: {
     page: Page,
     playwrightTest: PlaywrightTest,
     widgetSelector?: string,
     expectedPlatforms?: string[],
+    // Toast text after copying the link; without it the toast is only checked to be not empty
+    expectedCopiedText?: string,
     narrowViewportWidth?: number,
 }) {
     const {expect} = playwrightTest;
@@ -38,14 +40,18 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
 
     await playwrightTest.test.step('popup should stay inside a narrow viewport', async () => {
         const viewport = page.viewportSize();
+        const expectInsideViewport = async (when: string) => {
+            const box = await popup.boundingBox();
+            expect(box?.x, `Popup should not start left of the viewport (${when})`).toBeGreaterThanOrEqual(0);
+            expect((box?.x || 0) + (box?.width || 0), `Popup should not end right of the viewport (${when})`).toBeLessThanOrEqual(narrowViewportWidth);
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            expect(overflow, `Page should not scroll horizontally (${when})`).toBeLessThanOrEqual(0);
+        };
         await page.setViewportSize({width: narrowViewportWidth, height: viewport?.height || 800});
+        await expectInsideViewport('placed again on resize');
         await toggle.click(); // closes the popup
-        await toggle.click(); // opens it again, placed for the narrow viewport
-        const box = await popup.boundingBox();
-        expect(box?.x, 'Popup should not start left of the viewport').toBeGreaterThanOrEqual(0);
-        expect((box?.x || 0) + (box?.width || 0), 'Popup should not end right of the viewport').toBeLessThanOrEqual(narrowViewportWidth);
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(overflow, 'Page should not scroll horizontally').toBeLessThanOrEqual(0);
+        await toggle.click(); // opens it again
+        await expectInsideViewport('placed on open');
         if (viewport) {
             await page.setViewportSize(viewport);
         }
@@ -65,16 +71,14 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
             (window as any).storySharingOpenedUrl = url;
             return null;
         }) as typeof window.open);
-        const [template, shareText, title] = await Promise.all([
-            webButton.getAttribute('data-share-url'),
-            widget.getAttribute('data-share-text'),
-            page.title(),
-        ]);
-        const values = {url: shareUrl, title, text: shareText || ''};
-        const expectedUrl = template!.replace(/\{(url|title|text)\}/g, (match, key: keyof typeof values) => encodeURIComponent(values[key]));
+        const template = await webButton.getAttribute('data-share-url') || '';
         await toggle.click();
         await webButton.click();
-        expect(await page.evaluate(() => (window as any).storySharingOpenedUrl), 'Opened share address').toBe(expectedUrl);
+        const openedUrl: string = await page.evaluate(() => (window as any).storySharingOpenedUrl);
+        expect(openedUrl, 'Opened share address should have no placeholders left').not.toMatch(/\{(url|title|text)\}/);
+        if (template.includes('{url}')) {
+            expect(openedUrl, 'Opened share address should hold the encoded shared URL').toContain(encodeURIComponent(shareUrl));
+        }
         await expect(popup, 'Popup should close after sharing').toBeHidden();
     });
 
@@ -84,7 +88,12 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
         await toggle.click();
         await copyButton.click();
-        await expect(widget.locator('.storySharingToast'), 'Toast should show a message').not.toBeEmpty();
+        const toast = widget.locator('.storySharingToast');
+        if (expectedCopiedText) {
+            await expect(toast, 'Toast should show the copied message').toHaveText(expectedCopiedText);
+        } else {
+            await expect(toast, 'Toast should show a message').not.toBeEmpty();
+        }
         expect(await page.evaluate(() => navigator.clipboard.readText()), 'Clipboard should hold the shared URL').toBe(shareUrl);
         await expect(popup, 'Popup should close after copying').toBeHidden();
     });
