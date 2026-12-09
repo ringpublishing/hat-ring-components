@@ -47,7 +47,7 @@ export let StorySharingWebsitesConfig = {
                     "properties": [
                         {"name": "name", "type": "textfield", "description": "Button name, e.g. WhatsApp"},
                         {"name": "url", "type": "textfield", "description": "Share link; {url} = article link, {title} = article title"},
-                        {"name": "icon", "type": "code", "description": "SVG code or image URL"}
+                        {"name": "icon", "type": "textfield", "description": "SVG code or image URL"}
                     ],
                     "required": false
                 },
