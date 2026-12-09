@@ -23,7 +23,6 @@ export interface StorySharingWidgetConfig extends AbstractWidgetConfig {
     readonly label?: string,
     readonly platforms?: StorySharingBuiltInPlatform[],
     readonly customPlatforms?: StorySharingCustomPlatform[],
-    readonly nativeShare?: boolean,
 }
 
 export interface StorySharingTexts {

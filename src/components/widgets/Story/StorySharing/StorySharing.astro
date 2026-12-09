@@ -66,8 +66,7 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
     ? <Fragment set:html={toRender}/>
     : <div class={WidgetHelper_getWidgetCssClasses('StorySharing', config, context, [styles.StorySharing])}
            data-share-text={shareText}
-           data-copied-text={copiedText}
-           data-native-share={String(config.nativeShare !== false)}>
+           data-copied-text={copiedText}>
         <button type="button" class="storySharingToggle" popovertarget={popupId} aria-label={accessibleName}>
             {label && <span class="storySharingLabel">{label}</span>}
             <span class="storySharingCircle"><StorySharingIcon icon={libraryIcons.share}/></span>
@@ -94,10 +93,10 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
         const toggle = root.querySelector<HTMLButtonElement>('.storySharingToggle');
         const popup = root.querySelector<HTMLElement>('.storySharingPopup');
         const toast = root.querySelector<HTMLElement>('.storySharingToast');
-        const {shareText, copiedText, nativeShare} = root.dataset;
+        const {shareText, copiedText} = root.dataset;
         let toastTimeout: ReturnType<typeof setTimeout>;
 
-        if (nativeShare === 'true' && useNativeShare) {
+        if (useNativeShare) {
             toggle.removeAttribute('popovertarget');
             root.classList.add('storySharingNative');
             toast.remove();

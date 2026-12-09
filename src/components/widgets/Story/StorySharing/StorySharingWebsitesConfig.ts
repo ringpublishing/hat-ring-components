@@ -9,14 +9,13 @@ export let StorySharingWebsitesConfig = {
     "paramsDescription": {},
     "modules": {
         "storySharing_wdg": {
-            "name": "Story Share",
+            "name": "Article sharing widget",
             "description": "Share button on story pages: the native share sheet of the device, or a popup with share buttons",
             "defaultParams": {
                 ...AbstractWebsitesWidgetConfigDefaultParams,
                 "label": "",
                 "platforms": ["facebook", "email", "x", "linkedin", "copyLink"],
                 "customPlatforms": [],
-                "nativeShare": true,
                 "widgetType": "storySharing",
             },
             "paramsDescription": {
@@ -51,11 +50,6 @@ export let StorySharingWebsitesConfig = {
                         {"name": "icon", "type": "code", "description": "SVG code or image URL"}
                     ],
                     "required": false
-                },
-                "nativeShare": {
-                    "name": "Native share",
-                    "description": "Phones and tablets: the system share sheet instead of the popup",
-                    "type": "checkbox"
                 },
             }
         }
