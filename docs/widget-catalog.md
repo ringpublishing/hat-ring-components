@@ -51,9 +51,37 @@ Most content widgets additionally expose `cacheTTL` (seconds).
 | **Story Similar Stories** | `storySimilarStories` / `storySimilarStories_wdg` | Similar articles derived from the current article's content | `limit`, `allowedKinds` (e.g. article, video), `cacheTTL` |
 | **Story Table of Contents** | `StoryTableOfContents` / `storyTableOfContents_wdg` | Scrollspy table of contents built from headings in the body | `contentSelector`, `headingSelector`, `heading` |
 | **Google Preferred Source** | `googlePreferredSource` / `googlePreferredSource_wdg` | Story pages only: link or button to add the site as a preferred source in Google Search. Only with TCF consent (GDPR applies, purpose 1 and Google vendor 755, as the tracking consent of the sites) Google `publisher.js` (`preferred-sources-control="manual"`) is loaded and the click opens Google's dialog; the script waits up to 30 s for `__tcfapi` (CMPs loaded asynchronously, e.g. by dlApi) and reacts to consent given later; a site without a TCF CMP, and a reader without that consent, always gets the deeplink `google.com/preferences/source?q=<domain>` in a new tab. `link`: icon and text, only the layout is styled (sizes in `em`, relative to the text, so they do not depend on the root font size of the site), text, colours and spacing come from the site (`cssModules.GooglePreferredSource`); `button`: rounded white button, styled by the library; site rules for `.googlePreferredSourceLink` also reach the button, so a site styles the link with `.googlePreferredSourceLink:not(.googlePreferredSourceButton)` when it uses both and overrides the button with `.googlePreferredSourceButton` in its module; the icon is the Google logo; a site replaces it like the itemParts of BasicWidget: a local `GooglePreferredSource` widget renders the library one with `extendableAttributes={{Icon: SiteIcon}}` (keep the `googlePreferredSourceIcon` class on the icon root) | `displayType` (`link`, `button`), `text` (empty: `TranslationProvider` translation of `Add as a preferred source on Google` for `link` or `Add on Google` for `button`, add the translation to the Translations configuration), `domain` (fallback deeplink; empty = site domain without `www.`; without any domain the widget renders nothing) |
+| **Story Sharing** (Website Manager: Article sharing widget) | `storySharing` / `storySharing_wdg` | Story pages only: share button with a label; the share sheet of the device on touch devices, otherwise a popup with share buttons. Library buttons and buttons added in the configuration; see [Story Sharing](#story-sharing) | `label`, `platforms`, `customPlatforms` |
 | **Story Live Blog** | `StoryLiveBlog` | Embeds a live blog instance | `extensionAppCodeName`, `platformUrl`, `clientId`, `language`, `liveBlogId`, `cacheTTL` |
 
 ---
+
+### Story Sharing
+
+In Website Manager: **Article sharing widget**.
+
+**Behaviour**
+- Shared URL: the canonical URL (`link rel="canonical"`), else the current page URL.
+- Touch devices (`pointer: coarse`) whose browser has `navigator.share`: the click opens the share sheet of the device; the label is hidden.
+- Otherwise a popup (`popover`: closes on Escape and on a click outside, focus returns to the button) under the right edge of the button, moved right when there is not enough room on the left. Web addresses open in a popup window, other addresses (`mailto:`, `sms:`, `whatsapp:`...) in the same tab. Copy link writes the URL to the clipboard and shows a toast (`role="status"`); without the Clipboard API (pages without HTTPS) or when the write is refused, a prompt shows the URL to copy.
+- While the popup is open the label is invisible but keeps its width, so the button does not move. The widget is hidden until its script has run.
+
+**Website Manager**
+- `label`: text next to the button; empty: no text. The button is always named (`aria-label`): the label, else `texts.label`, else the translation of `Share article`.
+- `platforms`: default buttons Facebook, e-mail, X, LinkedIn and copy link, always in this order. No selection: none of them; with no custom buttons either, the widget is shown only where the native share sheet is used (touch devices) and removed elsewhere. A configuration saved before this param existed shows all of them.
+- `customPlatforms`: extra buttons after the default ones, one row each; a row without `name` or `url` is skipped.
+  - `name`: `aria-label` and tooltip.
+  - `url`: share address; `{url}`, `{title}` and `{text}` are replaced with the encoded canonical URL, page title and share text.
+  - `icon`: SVG code (starts with `<`; drawn inline, `fill` is `currentColor` unless the code sets its own) or an image URL (drawn with `<img>`). Empty: the share icon.
+- The configuration is trusted like the HTML of `htmlInsert`: SVG code and addresses are used as they are.
+
+Example row: `name` `WhatsApp`, `url` `https://wa.me/?text={text}%20{url}`, `icon` `<svg viewBox="0 0 24 24"><path d="…"/></svg>`.
+
+**Texts:** translations (`TranslationProvider`) of `Share article` (button name when `label` is empty), `Check out this article` (native share text, e-mail body), `Link copied to the clipboard`, `Copy link`, `E-mail`; add them to the Translations configuration. A site can pass them from a local widget that renders the library one with `extendableAttributes={{texts: {...}}}` (keys `label`, `shareText`, `copiedText`, `copyLinkText`, `emailText`; Grid passes no `extendableAttributes`).
+
+**Styles:** layout and neutral colours in the library. A site sets the colours with the custom properties `--storySharing-*` (iconColor, toggleBackground, toggleHoverBackground, activeBackground, activeColor, platformBackground, platformBorder, platformHoverBackground, popupBackground, popupBorder, toastBackground, toastColor, circleSize) and the rest in its module (`cssModules.StorySharing`; classes `storySharingToggle`, `storySharingLabel`, `storySharingCircle`, `storySharingIcon`, `storySharingCustomIcon`, `storySharingPopup`, `storySharingPlatform`, `storySharingToast`; on the root `storySharingReady` and `storySharingNative`). One button: `.storySharingPlatform[data-platform="x"]`; custom buttons have `data-platform="custom"`.
+
+**Tests:** `TestStorySharing_popup` and `TestStorySharing_nativeShare`, see [testing](./testing.md).
 
 ## General-purpose and layout widgets
 

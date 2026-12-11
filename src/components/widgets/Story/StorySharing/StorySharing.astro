@@ -1,0 +1,162 @@
+---
+import {
+    WidgetHelper_getWidgetCssClasses,
+    WidgetHelper_renderEmptyWidget,
+    WidgetHelper_shouldHideWidget
+} from "../../../../helpers/WidgetHelper";
+import {SiteContentType} from "../../../../types/types";
+import {TranslationProvider} from "../../../../providers/TranslationProvider";
+import type {
+    StorySharingBuiltInPlatform,
+    StorySharingParams,
+    StorySharingPlatformDefinition,
+    StorySharingWidgetConfig
+} from "./types";
+import * as libraryIcons from "./icons";
+import StorySharingIcon from "./StorySharingIcon.astro";
+import styles from "../../../../../styles/widgets/Story/StorySharing.module.scss";
+
+const {context, widgetConfig, extendableAttributes} = Astro.props as StorySharingParams;
+
+const config: StorySharingWidgetConfig = widgetConfig || {};
+
+let toRender: boolean | string = false;
+let label = '';
+let accessibleName = '';
+let shareText = '';
+let copiedText = '';
+let shownPlatforms: [StorySharingBuiltInPlatform | 'custom', StorySharingPlatformDefinition][] = [];
+if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHideWidget(config, context)) {
+    toRender = WidgetHelper_renderEmptyWidget(config);
+} else {
+    const texts = extendableAttributes?.texts || {};
+    let copyLinkText = '';
+    let emailText = '';
+    // An empty label shows none; the toggle is then named by texts.label or the translated text
+    label = config.label?.trim() || '';
+    [accessibleName, shareText, copiedText, copyLinkText, emailText] = await Promise.all([
+        label || texts.label || TranslationProvider.translate(context, 'Share article'),
+        texts.shareText || TranslationProvider.translate(context, 'Check out this article'),
+        texts.copiedText || TranslationProvider.translate(context, 'Link copied to the clipboard'),
+        texts.copyLinkText || TranslationProvider.translate(context, 'Copy link'),
+        texts.emailText || TranslationProvider.translate(context, 'E-mail'),
+    ]);
+    // Share URL templates: {url}, {title} and {text} are replaced in the browser with the encoded values; copyLink has no URL
+    const builtInPlatforms: Record<StorySharingBuiltInPlatform, StorySharingPlatformDefinition> = {
+        facebook: {name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u={url}', icon: libraryIcons.facebook},
+        email: {name: emailText, url: 'mailto:?subject={title}&body={text}%20{url}', icon: libraryIcons.email},
+        x: {name: 'X', url: 'https://x.com/intent/post?url={url}', icon: libraryIcons.x},
+        linkedin: {name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url={url}', icon: libraryIcons.linkedin},
+        copyLink: {name: copyLinkText, icon: libraryIcons.copyLink},
+    };
+    // No platforms param (configurations saved without it, e.g. upday widgets from before this widget used the library): all built in platforms; an empty selection: none
+    const selectedPlatforms: string[] = config.platforms ?? Object.keys(builtInPlatforms);
+    // The selected built in platforms in their fixed order, then the custom ones that have a name and a URL
+    shownPlatforms = [
+        ...(Object.entries(builtInPlatforms) as [StorySharingBuiltInPlatform, StorySharingPlatformDefinition][]).filter(([key]) => selectedPlatforms.includes(key)),
+        ...(config.customPlatforms || []).filter(({name, url}) => name?.trim() && url?.trim())
+            .map(({name, url, icon}): ['custom', StorySharingPlatformDefinition] =>
+                ['custom', {name: name.trim(), url: url.trim(), icon: icon?.trim() || libraryIcons.share}]),
+    ];
+}
+// Counted per request, so the same page always renders the same HTML and widgets on one page get different ids
+const locals = Astro.locals as {storySharingCount?: number};
+locals.storySharingCount = (locals.storySharingCount || 0) + 1;
+const popupId = `storySharingPopup-${locals.storySharingCount}`;
+---
+
+{toRender
+    ? <Fragment set:html={toRender}/>
+    : <div class={WidgetHelper_getWidgetCssClasses('StorySharing', config, context, [styles.StorySharing])}
+           data-share-text={shareText}
+           data-copied-text={copiedText}>
+        <button type="button" class="storySharingToggle" popovertarget={shownPlatforms.length ? popupId : undefined} aria-label={accessibleName}>
+            {label && <span class="storySharingLabel">{label}</span>}
+            <span class="storySharingCircle"><StorySharingIcon icon={libraryIcons.share}/></span>
+        </button>
+        {/* No share buttons configured: no popup, the toggle works only as the native share sheet */}
+        {shownPlatforms.length > 0 && <ul class="storySharingPopup" id={popupId} popover>
+            {shownPlatforms.map(([key, {name, url, icon}]) => (
+                <li>
+                    <button type="button" class="storySharingPlatform storySharingCircle" data-platform={key}
+                            data-share-url={url} aria-label={name} title={name}>
+                        <StorySharingIcon icon={icon}/>
+                    </button>
+                </li>
+            ))}
+        </ul>}
+        <p class="storySharingToast" role="status"></p>
+    </div>
+}
+
+<script>
+    const useNativeShare = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+    const shareUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.href;
+
+    document.querySelectorAll<HTMLElement>('.StorySharing[data-share-text]').forEach((root) => {
+        const toggle = root.querySelector<HTMLButtonElement>('.storySharingToggle');
+        const popup = root.querySelector<HTMLElement>('.storySharingPopup');
+        const toast = root.querySelector<HTMLElement>('.storySharingToast');
+        const {shareText, copiedText} = root.dataset;
+        let toastTimeout: ReturnType<typeof setTimeout>;
+
+        if (!useNativeShare && !popup) {
+            // No share buttons and no native share sheet: nothing to share with
+            root.remove();
+            return;
+        }
+        if (useNativeShare) {
+            toggle.removeAttribute('popovertarget');
+            root.classList.add('storySharingNative');
+            toast.remove();
+            toggle.addEventListener('click', () => {
+                navigator.share({title: document.title, text: shareText, url: shareUrl}).catch(() => {});
+            });
+        } else {
+            // Under the toggle, its right edge under the right edge of the toggle; moved right when there is not enough room on the left
+            // (translate percentages are the popup's own width), set before the popup is shown and again on resize while it is open
+            const placePopup = () => {
+                const rect = toggle.getBoundingClientRect();
+                popup.style.top = `${rect.bottom + window.scrollY + 4}px`;
+                popup.style.left = `${rect.right + window.scrollX}px`;
+                popup.style.translate = `max(-100%, ${8 - rect.right}px) 0`;
+                popup.style.maxWidth = `${document.documentElement.clientWidth - 16}px`;
+            };
+            popup.addEventListener('beforetoggle', (event: ToggleEvent) => {
+                if (event.newState === 'open') {
+                    placePopup();
+                    window.addEventListener('resize', placePopup);
+                } else {
+                    window.removeEventListener('resize', placePopup);
+                }
+            });
+            popup.addEventListener('click', (event) => {
+                const button = (event.target as Element).closest<HTMLElement>('[data-platform]');
+                const platform = button?.dataset.platform;
+                if (!platform) {
+                    return;
+                }
+                if (platform === 'copyLink') {
+                    // No Clipboard API (pages without HTTPS) or a refused write: the reader copies the link from a prompt
+                    (navigator.clipboard?.writeText(shareUrl) ?? Promise.reject()).then(() => {
+                        // Emptied first, so screen readers announce the same text again after a second copy
+                        toast.textContent = '';
+                        clearTimeout(toastTimeout);
+                        requestAnimationFrame(() => toast.textContent = copiedText);
+                        toastTimeout = setTimeout(() => toast.textContent = '', 3000);
+                    }).catch(() => window.prompt(button.getAttribute('aria-label'), shareUrl));
+                } else {
+                    const values = {url: shareUrl, title: document.title, text: shareText};
+                    const url = button.dataset.shareUrl.replace(/\{(url|title|text)\}/g, (match, key) => encodeURIComponent(values[key]));
+                    if (/^https?:/i.test(url)) {
+                        window.open(url, '_blank', 'noopener,width=600,height=400,left=200,top=200');
+                    } else {
+                        location.href = url; // mailto:, sms:, tel: and app links (whatsapp: and others)
+                    }
+                }
+                popup.hidePopover();
+            });
+        }
+        root.classList.add('storySharingReady');
+    });
+</script>
