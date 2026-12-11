@@ -59,7 +59,10 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
                 ['custom', {name: name.trim(), url: url.trim(), icon: icon?.trim() || libraryIcons.share}]),
     ];
 }
-const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
+// Counted per request, so the same page always renders the same HTML and widgets on one page get different ids
+const locals = Astro.locals as {storySharingCount?: number};
+locals.storySharingCount = (locals.storySharingCount || 0) + 1;
+const popupId = `storySharingPopup-${locals.storySharingCount}`;
 ---
 
 {toRender
@@ -67,11 +70,12 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
     : <div class={WidgetHelper_getWidgetCssClasses('StorySharing', config, context, [styles.StorySharing])}
            data-share-text={shareText}
            data-copied-text={copiedText}>
-        <button type="button" class="storySharingToggle" popovertarget={popupId} aria-label={accessibleName}>
+        <button type="button" class="storySharingToggle" popovertarget={shownPlatforms.length ? popupId : undefined} aria-label={accessibleName}>
             {label && <span class="storySharingLabel">{label}</span>}
             <span class="storySharingCircle"><StorySharingIcon icon={libraryIcons.share}/></span>
         </button>
-        <ul class="storySharingPopup" id={popupId} popover>
+        {/* No share buttons configured: no popup, the toggle works only as the native share sheet */}
+        {shownPlatforms.length > 0 && <ul class="storySharingPopup" id={popupId} popover>
             {shownPlatforms.map(([key, {name, url, icon}]) => (
                 <li>
                     <button type="button" class="storySharingPlatform storySharingCircle" data-platform={key}
@@ -80,7 +84,7 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
                     </button>
                 </li>
             ))}
-        </ul>
+        </ul>}
         <p class="storySharingToast" role="status"></p>
     </div>
 }
@@ -96,6 +100,11 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
         const {shareText, copiedText} = root.dataset;
         let toastTimeout: ReturnType<typeof setTimeout>;
 
+        if (!useNativeShare && !popup) {
+            // No share buttons and no native share sheet: nothing to share with
+            root.remove();
+            return;
+        }
         if (useNativeShare) {
             toggle.removeAttribute('popovertarget');
             root.classList.add('storySharingNative');
@@ -104,12 +113,14 @@ const popupId = `storySharingPopup-${Math.random().toString(36).slice(2, 10)}`;
                 navigator.share({title: document.title, text: shareText, url: shareUrl}).catch(() => {});
             });
         } else {
-            // Right edge under the right edge of the toggle, set before the popup is shown and again on resize while it is open
+            // Under the toggle, its right edge under the right edge of the toggle; moved right when there is not enough room on the left
+            // (translate percentages are the popup's own width), set before the popup is shown and again on resize while it is open
             const placePopup = () => {
                 const rect = toggle.getBoundingClientRect();
                 popup.style.top = `${rect.bottom + window.scrollY + 4}px`;
-                popup.style.right = `${document.documentElement.clientWidth - rect.right}px`;
-                popup.style.maxWidth = `min(calc(100vw - 1rem), ${rect.right - 8}px)`;
+                popup.style.left = `${rect.right + window.scrollX}px`;
+                popup.style.translate = `max(-100%, ${8 - rect.right}px) 0`;
+                popup.style.maxWidth = `${document.documentElement.clientWidth - 16}px`;
             };
             popup.addEventListener('beforetoggle', (event: ToggleEvent) => {
                 if (event.newState === 'open') {

@@ -37,7 +37,7 @@ async function TestStorySharing_popup({ page, playwrightTest, widgetSelector = '
             expect(overflow, `Page should not scroll horizontally (${when})`).toBeLessThanOrEqual(0);
         };
         await page.setViewportSize({ width: narrowViewportWidth, height: (viewport === null || viewport === void 0 ? void 0 : viewport.height) || 800 });
-        await expectInsideViewport('placed again on resize');
+        await expect(() => expectInsideViewport('placed again on resize')).toPass();
         await toggle.click();
         await toggle.click();
         await expectInsideViewport('placed on open');

@@ -83,6 +83,7 @@
             position: absolute;
             inset: auto;
             box-sizing: border-box;
+            width: max-content;
             max-width: calc(100vw - 1rem);
             margin: 0;
             padding: 0.25em 0.5em;
