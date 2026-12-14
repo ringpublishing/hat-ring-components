@@ -26,6 +26,10 @@ let accessibleName = '';
 let shareText = '';
 let copiedText = '';
 let shownPlatforms: [StorySharingBuiltInPlatform | 'custom', StorySharingPlatformDefinition][] = [];
+let moreText = '';
+// Not set in configurations saved before these params existed: on
+const touchSystemShare = config.touchSystemShare !== false;
+const moreButton = config.moreButton !== false;
 if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHideWidget(config, context)) {
     toRender = WidgetHelper_renderEmptyWidget(config);
 } else {
@@ -34,12 +38,13 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
     let emailText = '';
     // An empty label shows none; the toggle is then named by texts.label or the translated text
     label = config.label?.trim() || '';
-    [accessibleName, shareText, copiedText, copyLinkText, emailText] = await Promise.all([
+    [accessibleName, shareText, copiedText, copyLinkText, emailText, moreText] = await Promise.all([
         label || texts.label || TranslationProvider.translate(context, 'Share article'),
         texts.shareText || TranslationProvider.translate(context, 'Check out this article'),
         texts.copiedText || TranslationProvider.translate(context, 'Link copied to the clipboard'),
         texts.copyLinkText || TranslationProvider.translate(context, 'Copy link'),
         texts.emailText || TranslationProvider.translate(context, 'E-mail'),
+        moreButton ? config.moreLabel?.trim() || texts.moreText || TranslationProvider.translate(context, 'More') : '',
     ]);
     // Share URL templates: {url}, {title} and {text} are replaced in the browser with the encoded values; copyLink has no URL
     const builtInPlatforms: Record<StorySharingBuiltInPlatform, StorySharingPlatformDefinition> = {
@@ -69,13 +74,14 @@ const popupId = `storySharingPopup-${locals.storySharingCount}`;
     ? <Fragment set:html={toRender}/>
     : <div class={WidgetHelper_getWidgetCssClasses('StorySharing', config, context, [styles.StorySharing])}
            data-share-text={shareText}
-           data-copied-text={copiedText}>
-        <button type="button" class="storySharingToggle" popovertarget={shownPlatforms.length ? popupId : undefined} aria-label={accessibleName}>
+           data-copied-text={copiedText}
+           data-touch-system-share={touchSystemShare ? '' : undefined}>
+        <button type="button" class="storySharingToggle" popovertarget={shownPlatforms.length || moreButton ? popupId : undefined} aria-label={accessibleName}>
             {label && <span class="storySharingLabel">{label}</span>}
             <span class="storySharingCircle"><StorySharingIcon icon={libraryIcons.share}/></span>
         </button>
-        {/* No share buttons configured: no popup, the toggle works only as the native share sheet */}
-        {shownPlatforms.length > 0 && <ul class="storySharingPopup" id={popupId} popover>
+        {/* No share buttons and no More button: no popup, the toggle works only as the system share sheet of phones and tablets */}
+        {(shownPlatforms.length > 0 || moreButton) && <ul class="storySharingPopup" id={popupId} popover>
             {shownPlatforms.map(([key, {name, url, icon}]) => (
                 <li>
                     <button type="button" class="storySharingPlatform storySharingCircle" data-platform={key}
@@ -84,14 +90,21 @@ const popupId = `storySharingPopup-${locals.storySharingCount}`;
                     </button>
                 </li>
             ))}
+            {/* Removed by the script where the browser has no system share sheet */}
+            {moreButton && <li>
+                <button type="button" class="storySharingPlatform storySharingCircle" data-platform="more" aria-label={moreText} title={moreText}>
+                    <StorySharingIcon icon={libraryIcons.more}/>
+                </button>
+            </li>}
         </ul>}
         <p class="storySharingToast" role="status"></p>
     </div>
 }
 
 <script>
-    // The system share sheet wherever the browser has one (phones, Windows, macOS); the popup with share buttons elsewhere (e.g. Firefox on desktop)
-    const useNativeShare = typeof navigator.share === 'function';
+    // System share sheet: phones, tablets, Chrome, Edge and Safari on Windows and macOS (not Firefox on desktop)
+    const hasSystemShare = typeof navigator.share === 'function';
+    const isTouchDevice = matchMedia('(pointer: coarse)').matches;
     const shareUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.href;
 
     document.querySelectorAll<HTMLElement>('.StorySharing[data-share-text]').forEach((root) => {
@@ -100,9 +113,14 @@ const popupId = `storySharingPopup-${locals.storySharingCount}`;
         const toast = root.querySelector<HTMLElement>('.storySharingToast');
         const {shareText, copiedText} = root.dataset;
         let toastTimeout: ReturnType<typeof setTimeout>;
+        const useNativeShare = hasSystemShare && isTouchDevice && root.dataset.touchSystemShare !== undefined;
+        const share = () => navigator.share({title: document.title, text: shareText, url: shareUrl}).catch(() => {});
 
-        if (!useNativeShare && !popup) {
-            // No share buttons and no native share sheet: nothing to share with
+        if (!hasSystemShare) {
+            popup?.querySelector('[data-platform="more"]')?.parentElement.remove();
+        }
+        if (!useNativeShare && !popup?.querySelector('[data-platform]')) {
+            // No share buttons and no system share sheet: nothing to share with
             root.remove();
             return;
         }
@@ -110,9 +128,7 @@ const popupId = `storySharingPopup-${locals.storySharingCount}`;
             toggle.removeAttribute('popovertarget');
             root.classList.add('storySharingNative');
             toast.remove();
-            toggle.addEventListener('click', () => {
-                navigator.share({title: document.title, text: shareText, url: shareUrl}).catch(() => {});
-            });
+            toggle.addEventListener('click', share);
         } else {
             // Under the toggle, its right edge under the right edge of the toggle; moved right when there is not enough room on the left
             // (translate percentages are the popup's own width), set before the popup is shown and again on resize while it is open
@@ -137,7 +153,9 @@ const popupId = `storySharingPopup-${locals.storySharingCount}`;
                 if (!platform) {
                     return;
                 }
-                if (platform === 'copyLink') {
+                if (platform === 'more') {
+                    share();
+                } else if (platform === 'copyLink') {
                     // No Clipboard API (pages without HTTPS) or a refused write: the reader copies the link from a prompt
                     (navigator.clipboard?.writeText(shareUrl) ?? Promise.reject()).then(() => {
                         // Emptied first, so screen readers announce the same text again after a second copy

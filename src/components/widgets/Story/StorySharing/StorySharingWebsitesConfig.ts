@@ -10,12 +10,15 @@ export let StorySharingWebsitesConfig = {
     "modules": {
         "storySharing_wdg": {
             "name": "Article sharing widget",
-            "description": "Share button on story pages: the share sheet of the system, or a popup with share buttons",
+            "description": "Share button on story pages: a popup with share buttons and a More button for the system share sheet; phones and tablets can open the system share sheet at once",
             "defaultParams": {
                 ...AbstractWebsitesWidgetConfigDefaultParams,
                 "label": "",
                 "platforms": ["facebook", "email", "x", "linkedin", "copyLink"],
                 "customPlatforms": [],
+                "touchSystemShare": true,
+                "moreButton": true,
+                "moreLabel": "",
                 "widgetType": "storySharing",
             },
             "paramsDescription": {
@@ -50,6 +53,21 @@ export let StorySharingWebsitesConfig = {
                         {"name": "icon", "type": "textfield", "description": "SVG code or image URL"}
                     ],
                     "required": false
+                },
+                "touchSystemShare": {
+                    "name": "System share sheet on phones and tablets",
+                    "description": "On: phones and tablets open the share sheet of the system at once (its apps, not the buttons above). Off: the popup",
+                    "type": "checkbox"
+                },
+                "moreButton": {
+                    "name": "More button",
+                    "description": "Last button of the popup, opens the share sheet of the system (shown only where the browser has one)",
+                    "type": "checkbox"
+                },
+                "moreLabel": {
+                    "name": "More button name",
+                    "description": "Name of the More button (tooltip and screen readers). Empty: the translation of More",
+                    "type": "textfield"
                 },
             }
         }

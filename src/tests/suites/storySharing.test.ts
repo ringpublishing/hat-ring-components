@@ -2,7 +2,7 @@ import {PlaywrightTest} from "../types.js";
 import type {Page} from "playwright/test";
 
 // Sets the mode of the StorySharing widget; call it before opening the page, the widget picks its mode when its script runs.
-// available: navigator.share is stubbed and records the shared data (TestStorySharing_nativeShare); not available: it is removed, so every browser shows the popup (TestStorySharing_popup)
+// available: navigator.share is stubbed and records the shared data (TestStorySharing_nativeShare, TestStorySharing_moreButton); not available: it is removed, so the popup has no More button (TestStorySharing_popup)
 export async function TestStorySharing_mockShareSheet({page, available}: {page: Page, available: boolean}) {
     await page.addInitScript((available) => {
         if (available) {
@@ -117,7 +117,7 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
     });
 }
 
-// Native mode of the StorySharing widget: open the page after TestStorySharing_mockShareSheet({page, available: true})
+// Native mode of the StorySharing widget (touchSystemShare on): run it in a touch context (hasTouch, isMobile) and open the page after TestStorySharing_mockShareSheet({page, available: true})
 export async function TestStorySharing_nativeShare({page, playwrightTest, widgetSelector = '.StorySharing'}: {
     page: Page,
     playwrightTest: PlaywrightTest,
@@ -138,5 +138,36 @@ export async function TestStorySharing_nativeShare({page, playwrightTest, widget
         const sharedData = await page.evaluate(() => (window as any).storySharingSharedData);
         expect(sharedData?.url, 'Shared URL').toBe(shareUrl);
         expect(sharedData?.text, 'Shared text').toBe(await widget.getAttribute('data-share-text'));
+    });
+}
+
+// More button of the StorySharing popup (moreButton on): run it in a context without touch and open the page after TestStorySharing_mockShareSheet({page, available: true})
+export async function TestStorySharing_moreButton({page, playwrightTest, widgetSelector = '.StorySharing', expectedName}: {
+    page: Page,
+    playwrightTest: PlaywrightTest,
+    widgetSelector?: string,
+    // Name of the More button (moreLabel or the translation of More); without it the name is only checked to be not empty
+    expectedName?: string,
+}) {
+    const {expect} = playwrightTest;
+    const widget = page.locator(widgetSelector).first();
+    const popup = widget.locator('.storySharingPopup');
+    const moreButton = popup.locator('[data-platform="more"]');
+
+    await playwrightTest.test.step('popup should end with the named More button', async () => {
+        await expect(widget, 'Widget should be in popup mode').not.toHaveClass(/storySharingNative/);
+        await widget.locator('.storySharingToggle').click();
+        await expect(popup, 'Popup should be open').toBeVisible();
+        await expect(popup.locator('[data-platform]').last(), 'More button should be the last button').toHaveAttribute('data-platform', 'more');
+        await expect(moreButton, 'More button should have a name').toHaveAccessibleName(expectedName ?? /\S/);
+    });
+
+    await playwrightTest.test.step('More button should open the system share sheet with the canonical URL and close the popup', async () => {
+        const shareUrl = await page.locator('link[rel="canonical"]').getAttribute('href') || page.url();
+        await moreButton.click();
+        const sharedData = await page.evaluate(() => (window as any).storySharingSharedData);
+        expect(sharedData?.url, 'Shared URL').toBe(shareUrl);
+        expect(sharedData?.text, 'Shared text').toBe(await widget.getAttribute('data-share-text'));
+        await expect(popup, 'Popup should be closed').toBeHidden();
     });
 }

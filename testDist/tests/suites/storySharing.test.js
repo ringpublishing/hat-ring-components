@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.TestStorySharing_mockShareSheet = TestStorySharing_mockShareSheet;
 exports.TestStorySharing_popup = TestStorySharing_popup;
 exports.TestStorySharing_nativeShare = TestStorySharing_nativeShare;
+exports.TestStorySharing_moreButton = TestStorySharing_moreButton;
 async function TestStorySharing_mockShareSheet({ page, available }) {
     await page.addInitScript((available) => {
         if (available) {
@@ -114,6 +115,27 @@ async function TestStorySharing_nativeShare({ page, playwrightTest, widgetSelect
         const sharedData = await page.evaluate(() => window.storySharingSharedData);
         expect(sharedData === null || sharedData === void 0 ? void 0 : sharedData.url, 'Shared URL').toBe(shareUrl);
         expect(sharedData === null || sharedData === void 0 ? void 0 : sharedData.text, 'Shared text').toBe(await widget.getAttribute('data-share-text'));
+    });
+}
+async function TestStorySharing_moreButton({ page, playwrightTest, widgetSelector = '.StorySharing', expectedName }) {
+    const { expect } = playwrightTest;
+    const widget = page.locator(widgetSelector).first();
+    const popup = widget.locator('.storySharingPopup');
+    const moreButton = popup.locator('[data-platform="more"]');
+    await playwrightTest.test.step('popup should end with the named More button', async () => {
+        await expect(widget, 'Widget should be in popup mode').not.toHaveClass(/storySharingNative/);
+        await widget.locator('.storySharingToggle').click();
+        await expect(popup, 'Popup should be open').toBeVisible();
+        await expect(popup.locator('[data-platform]').last(), 'More button should be the last button').toHaveAttribute('data-platform', 'more');
+        await expect(moreButton, 'More button should have a name').toHaveAccessibleName(expectedName !== null && expectedName !== void 0 ? expectedName : /\S/);
+    });
+    await playwrightTest.test.step('More button should open the system share sheet with the canonical URL and close the popup', async () => {
+        const shareUrl = await page.locator('link[rel="canonical"]').getAttribute('href') || page.url();
+        await moreButton.click();
+        const sharedData = await page.evaluate(() => window.storySharingSharedData);
+        expect(sharedData === null || sharedData === void 0 ? void 0 : sharedData.url, 'Shared URL').toBe(shareUrl);
+        expect(sharedData === null || sharedData === void 0 ? void 0 : sharedData.text, 'Shared text').toBe(await widget.getAttribute('data-share-text'));
+        await expect(popup, 'Popup should be closed').toBeHidden();
     });
 }
 //# sourceMappingURL=storySharing.test.js.map

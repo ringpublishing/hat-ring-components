@@ -23,6 +23,11 @@ export interface StorySharingWidgetConfig extends AbstractWidgetConfig {
     readonly label?: string,
     readonly platforms?: StorySharingBuiltInPlatform[],
     readonly customPlatforms?: StorySharingCustomPlatform[],
+    // Phones and tablets open the system share sheet at once instead of the popup; not set (configurations saved before it existed): on
+    readonly touchSystemShare?: boolean,
+    // Last button of the popup, opens the system share sheet where the browser has one; not set: on
+    readonly moreButton?: boolean,
+    readonly moreLabel?: string,
 }
 
 export interface StorySharingTexts {
@@ -32,6 +37,8 @@ export interface StorySharingTexts {
     copiedText?: string,
     copyLinkText?: string,
     emailText?: string,
+    // Name of the More button when the moreLabel param is empty
+    moreText?: string,
 }
 
 export interface StorySharingExtendableAttributes {

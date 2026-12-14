@@ -17,3 +17,9 @@ export declare function TestStorySharing_nativeShare({ page, playwrightTest, wid
     playwrightTest: PlaywrightTest;
     widgetSelector?: string;
 }): Promise<void>;
+export declare function TestStorySharing_moreButton({ page, playwrightTest, widgetSelector, expectedName }: {
+    page: Page;
+    playwrightTest: PlaywrightTest;
+    widgetSelector?: string;
+    expectedName?: string;
+}): Promise<void>;
