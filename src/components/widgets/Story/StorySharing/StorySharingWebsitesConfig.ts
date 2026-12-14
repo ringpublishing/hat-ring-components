@@ -10,7 +10,7 @@ export let StorySharingWebsitesConfig = {
     "modules": {
         "storySharing_wdg": {
             "name": "Article sharing widget",
-            "description": "Share button on story pages: the native share sheet of the device, or a popup with share buttons",
+            "description": "Share button on story pages: the share sheet of the system, or a popup with share buttons",
             "defaultParams": {
                 ...AbstractWebsitesWidgetConfigDefaultParams,
                 "label": "",

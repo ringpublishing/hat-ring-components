@@ -90,7 +90,8 @@ const popupId = `storySharingPopup-${locals.storySharingCount}`;
 }
 
 <script>
-    const useNativeShare = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+    // The system share sheet wherever the browser has one (phones, Windows, macOS); the popup with share buttons elsewhere (e.g. Firefox on desktop)
+    const useNativeShare = typeof navigator.share === 'function';
     const shareUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.href;
 
     document.querySelectorAll<HTMLElement>('.StorySharing[data-share-text]').forEach((root) => {

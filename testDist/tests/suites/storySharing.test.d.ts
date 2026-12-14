@@ -1,5 +1,9 @@
 import { PlaywrightTest } from "../types.js";
 import type { Page } from "playwright/test";
+export declare function TestStorySharing_mockShareSheet({ page, available }: {
+    page: Page;
+    available: boolean;
+}): Promise<void>;
 export declare function TestStorySharing_popup({ page, playwrightTest, widgetSelector, expectedPlatforms, expectedCopiedText, narrowViewportWidth }: {
     page: Page;
     playwrightTest: PlaywrightTest;

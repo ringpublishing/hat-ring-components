@@ -1,7 +1,23 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.TestStorySharing_mockShareSheet = TestStorySharing_mockShareSheet;
 exports.TestStorySharing_popup = TestStorySharing_popup;
 exports.TestStorySharing_nativeShare = TestStorySharing_nativeShare;
+async function TestStorySharing_mockShareSheet({ page, available }) {
+    await page.addInitScript((available) => {
+        if (available) {
+            Object.defineProperty(navigator, 'share', {
+                value: (data) => {
+                    window.storySharingSharedData = data;
+                    return Promise.resolve();
+                },
+            });
+        }
+        else {
+            delete Navigator.prototype.share;
+        }
+    }, available);
+}
 async function TestStorySharing_popup({ page, playwrightTest, widgetSelector = '.StorySharing', expectedPlatforms, expectedCopiedText, narrowViewportWidth = 375 }) {
     const { expect } = playwrightTest;
     const widget = page.locator(widgetSelector).first();
@@ -87,15 +103,6 @@ async function TestStorySharing_popup({ page, playwrightTest, widgetSelector = '
 async function TestStorySharing_nativeShare({ page, playwrightTest, widgetSelector = '.StorySharing' }) {
     const { expect } = playwrightTest;
     const widget = page.locator(widgetSelector).first();
-    await page.addInitScript(() => {
-        Object.defineProperty(navigator, 'share', {
-            value: (data) => {
-                window.storySharingSharedData = data;
-                return Promise.resolve();
-            },
-        });
-    });
-    await page.reload();
     await playwrightTest.test.step('widget should use the native share sheet', async () => {
         await expect(widget, 'Widget should be in native mode').toHaveClass(/storySharingNative/);
         await expect(widget.locator('.storySharingLabel'), 'Label should be hidden').toBeHidden();

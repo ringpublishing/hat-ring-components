@@ -1,7 +1,24 @@
 import {PlaywrightTest} from "../types.js";
 import type {Page} from "playwright/test";
 
-// Popup mode of the StorySharing widget (desktop: fine pointer). The canonical URL of the page is the shared URL.
+// Sets the mode of the StorySharing widget; call it before opening the page, the widget picks its mode when its script runs.
+// available: navigator.share is stubbed and records the shared data (TestStorySharing_nativeShare); not available: it is removed, so every browser shows the popup (TestStorySharing_popup)
+export async function TestStorySharing_mockShareSheet({page, available}: {page: Page, available: boolean}) {
+    await page.addInitScript((available) => {
+        if (available) {
+            Object.defineProperty(navigator, 'share', {
+                value: (data: ShareData) => {
+                    (window as any).storySharingSharedData = data;
+                    return Promise.resolve();
+                },
+            });
+        } else {
+            delete (Navigator.prototype as {share?: unknown}).share;
+        }
+    }, available);
+}
+
+// Popup mode of the StorySharing widget: open the page after TestStorySharing_mockShareSheet({page, available: false}). The canonical URL of the page is the shared URL.
 export async function TestStorySharing_popup({page, playwrightTest, widgetSelector = '.StorySharing', expectedPlatforms, expectedCopiedText, narrowViewportWidth = 375}: {
     page: Page,
     playwrightTest: PlaywrightTest,
@@ -100,7 +117,7 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
     });
 }
 
-// Native mode of the StorySharing widget: run it in a touch context (hasTouch, isMobile), it stubs navigator.share and reloads the page
+// Native mode of the StorySharing widget: open the page after TestStorySharing_mockShareSheet({page, available: true})
 export async function TestStorySharing_nativeShare({page, playwrightTest, widgetSelector = '.StorySharing'}: {
     page: Page,
     playwrightTest: PlaywrightTest,
@@ -108,16 +125,6 @@ export async function TestStorySharing_nativeShare({page, playwrightTest, widget
 }) {
     const {expect} = playwrightTest;
     const widget = page.locator(widgetSelector).first();
-
-    await page.addInitScript(() => {
-        Object.defineProperty(navigator, 'share', {
-            value: (data: ShareData) => {
-                (window as any).storySharingSharedData = data;
-                return Promise.resolve();
-            },
-        });
-    });
-    await page.reload();
 
     await playwrightTest.test.step('widget should use the native share sheet', async () => {
         await expect(widget, 'Widget should be in native mode').toHaveClass(/storySharingNative/);

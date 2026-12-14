@@ -1,15 +1,16 @@
 .StorySharing {
+    // Colours follow the text colour and the page background (--bodyBg where the project sets it), so light and dark themes need no overrides
     --storySharing-circleSize: 2em;
-    --storySharing-iconColor: #646464;
-    --storySharing-toggleBackground: #f2f2f2;
-    --storySharing-toggleHoverBackground: #e0e0e0;
-    --storySharing-activeBackground: #1f1f1f;
-    --storySharing-activeColor: #fff;
-    --storySharing-platformBackground: #fff;
-    --storySharing-platformBorder: #f2f2f2;
-    --storySharing-platformHoverBackground: #f2f2f2;
-    --storySharing-popupBackground: #fff;
-    --storySharing-popupBorder: #eee;
+    --storySharing-iconColor: currentColor;
+    --storySharing-toggleBackground: color-mix(in srgb, currentColor 8%, transparent);
+    --storySharing-toggleHoverBackground: color-mix(in srgb, currentColor 15%, transparent);
+    --storySharing-activeBackground: currentColor;
+    --storySharing-activeColor: var(--bodyBg, #fff);
+    --storySharing-platformBackground: transparent;
+    --storySharing-platformBorder: color-mix(in srgb, currentColor 15%, transparent);
+    --storySharing-platformHoverBackground: color-mix(in srgb, currentColor 8%, transparent);
+    --storySharing-popupBackground: var(--bodyBg, #fff);
+    --storySharing-popupBorder: color-mix(in srgb, currentColor 15%, transparent);
     --storySharing-toastBackground: #1f1f1f;
     --storySharing-toastColor: #fff;
 
@@ -90,6 +91,7 @@
             border: 1px solid var(--storySharing-popupBorder);
             border-radius: 2px;
             background: var(--storySharing-popupBackground);
+            color: inherit;
             list-style: none;
 
             &:popover-open {
@@ -101,9 +103,10 @@
 
         .storySharingPlatform {
             padding: 0;
-            font: inherit;
             border: 1px solid var(--storySharing-platformBorder);
             background: var(--storySharing-platformBackground);
+            color: inherit;
+            font: inherit;
             cursor: pointer;
 
             &:hover,
@@ -142,9 +145,13 @@
             visibility: hidden;
         }
 
+        // The icon takes the active colour, not the circle: a currentColor background then stays the colour of the text
         .storySharingToggle > .storySharingCircle {
             background: var(--storySharing-activeBackground);
-            color: var(--storySharing-activeColor);
+
+            > .storySharingIcon {
+                color: var(--storySharing-activeColor);
+            }
         }
     }
 }
