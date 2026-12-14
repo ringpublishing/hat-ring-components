@@ -2,10 +2,10 @@
 const {context, widgetConfig, response} = Astro.props;
 import {WidgetHelper_renderEmptyComponent} from "../../../../../helpers/WidgetHelper";
 import {default as TextReplacer} from "../../../../common/TextReplacer.astro";
+import _ from "lodash";
 import {
     UtilsHelper_getQueryParam,
-    UtilsHelper_getSearchQueryParamKey,
-    UtilsHelper_stripHtmlTags
+    UtilsHelper_getSearchQueryParamKey
 } from "../../../../../helpers/UtilsHelper";
 
 let headerText = widgetConfig.headerText || '';
@@ -20,7 +20,8 @@ if (!headerText) {
 
     headerText = headerText
         .replaceAll('{{totalItems}}', totalItemsString)
-        .replaceAll('{{searchValue}}', UtilsHelper_stripHtmlTags(searchValue || ''))
+        // headerText is rendered as HTML, so the search phrase from the URL is escaped, not only stripped of tags
+        .replaceAll('{{searchValue}}', _.escape(searchValue || ''))
         .replaceAll('{{dynamicName}}', dynamicName);
 }
 
