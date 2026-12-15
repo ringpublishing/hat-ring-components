@@ -27,7 +27,6 @@ export interface StorySharingWidgetConfig extends AbstractWidgetConfig {
     readonly touchSystemShare?: boolean,
     // Last button of the popup, opens the system share sheet where the browser has one; not set: on
     readonly moreButton?: boolean,
-    readonly moreLabel?: string,
 }
 
 export interface StorySharingTexts {
@@ -37,7 +36,7 @@ export interface StorySharingTexts {
     copiedText?: string,
     copyLinkText?: string,
     emailText?: string,
-    // Name of the More button when the moreLabel param is empty
+    // Name of the More button
     moreText?: string,
 }
 

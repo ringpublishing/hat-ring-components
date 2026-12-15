@@ -37,6 +37,7 @@ async function TestStorySharing_popup({ page, playwrightTest, widgetSelector = '
         await expect(popup, 'Popup should be open').toBeVisible();
         const platforms = await platformButtons.evaluateAll(buttons => buttons.map(button => button.dataset.platform));
         expect(platforms.length, 'Popup should have share buttons').toBeGreaterThan(0);
+        expect(platforms, 'More button should be removed without the system share sheet').not.toContain('more');
         if (expectedPlatforms) {
             expect(platforms, 'Share buttons should be the expected ones, in order').toEqual(expectedPlatforms);
         }

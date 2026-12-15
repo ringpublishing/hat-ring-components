@@ -44,7 +44,7 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
         texts.copiedText || TranslationProvider.translate(context, 'Link copied to the clipboard'),
         texts.copyLinkText || TranslationProvider.translate(context, 'Copy link'),
         texts.emailText || TranslationProvider.translate(context, 'E-mail'),
-        moreButton ? config.moreLabel?.trim() || texts.moreText || TranslationProvider.translate(context, 'More') : '',
+        moreButton ? texts.moreText || TranslationProvider.translate(context, 'More') : '',
     ]);
     // Share URL templates: {url}, {title} and {text} are replaced in the browser with the encoded values; copyLink has no URL
     const builtInPlatforms: Record<StorySharingBuiltInPlatform, StorySharingPlatformDefinition> = {

@@ -47,6 +47,7 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
         await expect(popup, 'Popup should be open').toBeVisible();
         const platforms = await platformButtons.evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.platform));
         expect(platforms.length, 'Popup should have share buttons').toBeGreaterThan(0);
+        expect(platforms, 'More button should be removed without the system share sheet').not.toContain('more');
         if (expectedPlatforms) {
             expect(platforms, 'Share buttons should be the expected ones, in order').toEqual(expectedPlatforms);
         }
@@ -146,7 +147,7 @@ export async function TestStorySharing_moreButton({page, playwrightTest, widgetS
     page: Page,
     playwrightTest: PlaywrightTest,
     widgetSelector?: string,
-    // Name of the More button (moreLabel or the translation of More); without it the name is only checked to be not empty
+    // Name of the More button (texts.moreText or the translation of More); without it the name is only checked to be not empty
     expectedName?: string,
 }) {
     const {expect} = playwrightTest;
