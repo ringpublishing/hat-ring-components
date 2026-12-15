@@ -1,6 +1,11 @@
 import {PlaywrightTest} from "../types.js";
 import type {Page} from "playwright/test";
 
+// The URL the widget shares, read the way the widget reads it (absolute, normalised)
+function getSharedUrl(page: Page) {
+    return page.evaluate(() => document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.href);
+}
+
 // Sets the mode of the StorySharing widget; call it before opening the page, the widget picks its mode when its script runs.
 // available: navigator.share is stubbed and records the shared data (TestStorySharing_nativeShare, TestStorySharing_moreButton); not available: it is removed, so the popup has no More button (TestStorySharing_popup)
 export async function TestStorySharing_mockShareSheet({page, available}: {page: Page, available: boolean}) {
@@ -33,7 +38,7 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
     const toggle = widget.locator('.storySharingToggle');
     const popup = widget.locator('.storySharingPopup');
     const platformButtons = widget.locator('.storySharingPlatform');
-    const shareUrl = await page.locator('link[rel="canonical"]').getAttribute('href') || page.url();
+    const shareUrl = await getSharedUrl(page);
 
     await playwrightTest.test.step('widget should be ready with a named toggle', async () => {
         await expect(widget, 'Widget should be visible').toBeVisible();
@@ -58,19 +63,23 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
 
     await playwrightTest.test.step('popup should stay inside a narrow viewport', async () => {
         const viewport = page.viewportSize();
+        const getPageOverflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        let openOverflow = 0;
         const expectInsideViewport = async (when: string) => {
             const box = await popup.boundingBox();
             expect(box?.x, `Popup should not start left of the viewport (${when})`).toBeGreaterThanOrEqual(0);
             expect((box?.x || 0) + (box?.width || 0), `Popup should not end right of the viewport (${when})`).toBeLessThanOrEqual(narrowViewportWidth);
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-            expect(overflow, `Page should not scroll horizontally (${when})`).toBeLessThanOrEqual(0);
+            openOverflow = Math.max(openOverflow, await getPageOverflow());
         };
         await page.setViewportSize({width: narrowViewportWidth, height: viewport?.height || 800});
         // Retried: the widget places the popup on the resize event, after the new viewport size is set
         await expect(() => expectInsideViewport('placed again on resize')).toPass();
         await toggle.click(); // closes the popup
+        // Other elements of the page may scroll it already; the popup must not add to that
+        const closedOverflow = await getPageOverflow();
         await toggle.click(); // opens it again
         await expectInsideViewport('placed on open');
+        expect(openOverflow, 'Open popup should not make the page scroll horizontally').toBeLessThanOrEqual(Math.max(closedOverflow, 0));
         if (viewport) {
             await page.setViewportSize(viewport);
         }
@@ -104,6 +113,8 @@ export async function TestStorySharing_popup({page, playwrightTest, widgetSelect
     await playwrightTest.test.step('copy link should copy the shared URL and show the toast', async (step) => {
         const copyButton = widget.locator('.storySharingPlatform[data-platform="copyLink"]');
         step.skip(!await copyButton.count(), 'No copy link button');
+        // Clipboard permissions exist only in Chromium, and the Clipboard API only on HTTPS and localhost (elsewhere the widget falls back to a prompt)
+        step.skip(page.context().browser()?.browserType().name() !== 'chromium' || !await page.evaluate(() => isSecureContext), 'No clipboard access in this browser or on this host');
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
         await toggle.click();
         await copyButton.click();
@@ -134,7 +145,7 @@ export async function TestStorySharing_nativeShare({page, playwrightTest, widget
     });
 
     await playwrightTest.test.step('toggle should share the canonical URL', async () => {
-        const shareUrl = await page.locator('link[rel="canonical"]').getAttribute('href') || page.url();
+        const shareUrl = await getSharedUrl(page);
         await widget.locator('.storySharingToggle').click();
         const sharedData = await page.evaluate(() => (window as any).storySharingSharedData);
         expect(sharedData?.url, 'Shared URL').toBe(shareUrl);
@@ -164,7 +175,7 @@ export async function TestStorySharing_moreButton({page, playwrightTest, widgetS
     });
 
     await playwrightTest.test.step('More button should open the system share sheet with the canonical URL and close the popup', async () => {
-        const shareUrl = await page.locator('link[rel="canonical"]').getAttribute('href') || page.url();
+        const shareUrl = await getSharedUrl(page);
         await moreButton.click();
         const sharedData = await page.evaluate(() => (window as any).storySharingSharedData);
         expect(sharedData?.url, 'Shared URL').toBe(shareUrl);

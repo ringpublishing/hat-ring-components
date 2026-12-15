@@ -50,7 +50,7 @@ if (context.siteContentType !== SiteContentType.Story || WidgetHelper_shouldHide
     const builtInPlatforms: Record<StorySharingBuiltInPlatform, StorySharingPlatformDefinition> = {
         facebook: {name: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u={url}', icon: libraryIcons.facebook},
         email: {name: emailText, url: 'mailto:?subject={title}&body={text}%20{url}', icon: libraryIcons.email},
-        x: {name: 'X', url: 'https://x.com/intent/post?url={url}', icon: libraryIcons.x},
+        x: {name: 'X', url: 'https://x.com/intent/post?url={url}&text={title}', icon: libraryIcons.x},
         linkedin: {name: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url={url}', icon: libraryIcons.linkedin},
         copyLink: {name: copyLinkText, icon: libraryIcons.copyLink},
     };
@@ -102,7 +102,7 @@ const popupId = `storySharingPopup-${locals.storySharingCount}`;
 }
 
 <script>
-    // System share sheet: phones, tablets, Chrome, Edge and Safari on Windows and macOS (not Firefox on desktop)
+    // System share sheet: phones, tablets, Chrome and Edge on Windows and macOS, Safari on macOS (not Firefox on desktop)
     const hasSystemShare = typeof navigator.share === 'function';
     const isTouchDevice = matchMedia('(pointer: coarse)').matches;
     const shareUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.href;

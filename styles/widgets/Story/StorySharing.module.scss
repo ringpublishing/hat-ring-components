@@ -13,6 +13,14 @@
     --storySharing-popupBorder: color-mix(in srgb, currentColor 15%, transparent);
     --storySharing-toastBackground: #1f1f1f;
     --storySharing-toastColor: #fff;
+    --storySharing-popupColor: inherit;
+
+    // Where the browser can work out a colour's lightness: the active icon contrasts with the text colour, and the popup content with the popup background,
+    // so a widget in a dark band of a light page (or the other way round) stays readable
+    @supports (color: oklch(from currentColor l c h)) {
+        --storySharing-activeColor: oklch(from currentColor calc(0.25 + clamp(0, (0.6 - l) * 1000, 1) * 0.7) 0 0);
+        --storySharing-popupColor: oklch(from var(--storySharing-popupBackground) calc(0.25 + clamp(0, (0.6 - l) * 1000, 1) * 0.7) 0 0);
+    }
 
     &:not(:global(.storySharingReady)) {
         visibility: hidden;
@@ -91,7 +99,7 @@
             border: 1px solid var(--storySharing-popupBorder);
             border-radius: 2px;
             background: var(--storySharing-popupBackground);
-            color: inherit;
+            color: var(--storySharing-popupColor);
             list-style: none;
 
             &:popover-open {
