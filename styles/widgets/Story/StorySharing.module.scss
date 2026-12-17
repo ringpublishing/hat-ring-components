@@ -1,0 +1,165 @@
+.StorySharing {
+    // Colours follow the text colour and the page background (--bodyBg where the project sets it), so light and dark themes need no overrides
+    --storySharing-circleSize: 2em;
+    --storySharing-iconColor: currentColor;
+    --storySharing-toggleBackground: color-mix(in srgb, currentColor 8%, transparent);
+    --storySharing-toggleHoverBackground: color-mix(in srgb, currentColor 15%, transparent);
+    --storySharing-activeBackground: currentColor;
+    --storySharing-activeColor: var(--bodyBg, #fff);
+    --storySharing-platformBackground: transparent;
+    --storySharing-platformBorder: color-mix(in srgb, currentColor 15%, transparent);
+    --storySharing-platformHoverBackground: color-mix(in srgb, currentColor 8%, transparent);
+    --storySharing-popupBackground: var(--bodyBg, #fff);
+    --storySharing-popupBorder: color-mix(in srgb, currentColor 15%, transparent);
+    --storySharing-toastBackground: #1f1f1f;
+    --storySharing-toastColor: #fff;
+    --storySharing-popupColor: inherit;
+
+    // Where the browser can work out a colour's lightness: the active icon contrasts with the text colour, and the popup content with the popup background,
+    // so a widget in a dark band of a light page (or the other way round) stays readable
+    @supports (color: oklch(from currentColor l c h)) {
+        --storySharing-activeColor: oklch(from currentColor calc(0.25 + clamp(0, (0.6 - l) * 1000, 1) * 0.7) 0 0);
+        --storySharing-popupColor: oklch(from var(--storySharing-popupBackground) calc(0.25 + clamp(0, (0.6 - l) * 1000, 1) * 0.7) 0 0);
+    }
+
+    &:not(:global(.storySharingReady)) {
+        visibility: hidden;
+    }
+
+    &:global(.storySharingNative) :global(.storySharingLabel) {
+        display: none;
+    }
+
+    :global {
+        .storySharingToggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5em;
+            max-width: 100%;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+
+            > .storySharingCircle {
+                background: var(--storySharing-toggleBackground);
+            }
+
+            &:hover > .storySharingCircle {
+                background: var(--storySharing-toggleHoverBackground);
+            }
+        }
+
+        // Shrinks and wraps, so a long label stays inside the widget
+        .storySharingLabel {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .storySharingCircle {
+            box-sizing: border-box;
+            display: inline-flex;
+            flex: 0 0 auto;
+            width: var(--storySharing-circleSize);
+            height: var(--storySharing-circleSize);
+            border-radius: 50%;
+            color: var(--storySharing-iconColor);
+        }
+
+        .storySharingIcon {
+            width: 100%;
+            height: 100%;
+        }
+
+        // Icons from the configuration fill the middle half of the circle, like the library glyphs (16 of 32 units)
+        .storySharingCustomIcon {
+            box-sizing: border-box;
+            display: flex;
+            padding: 25%;
+            fill: currentColor;
+
+            > svg,
+            > img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+            }
+        }
+
+        .storySharingPopup {
+            position: absolute;
+            inset: auto;
+            box-sizing: border-box;
+            width: max-content;
+            max-width: calc(100vw - 1rem);
+            margin: 0;
+            padding: 0.25em 0.5em;
+            border: 1px solid var(--storySharing-popupBorder);
+            border-radius: 2px;
+            background: var(--storySharing-popupBackground);
+            color: var(--storySharing-popupColor);
+            list-style: none;
+
+            &:popover-open {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.75em;
+            }
+        }
+
+        .storySharingPlatform {
+            padding: 0;
+            border: 1px solid var(--storySharing-platformBorder);
+            background: var(--storySharing-platformBackground);
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+
+            &:hover,
+            &:focus-visible {
+                background: var(--storySharing-platformHoverBackground);
+            }
+        }
+
+        .storySharingToast {
+            position: fixed;
+            bottom: 1.25rem;
+            left: 50%;
+            z-index: 10000;
+            box-sizing: border-box;
+            width: max-content;
+            max-width: min(600px, calc(100% - 2rem));
+            margin: 0;
+            padding: 0.625em 1em;
+            border-radius: 4px;
+            background: var(--storySharing-toastBackground);
+            color: var(--storySharing-toastColor);
+            text-align: center;
+            transform: translateX(-50%);
+
+            &:empty {
+                padding: 0;
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+    }
+
+    &:has(:global(.storySharingPopup:popover-open)) :global {
+        // Hidden without changing the width, so the toggle does not move under the pointer and the popup stays aligned to it
+        .storySharingLabel {
+            visibility: hidden;
+        }
+
+        // The icon takes the active colour, not the circle: a currentColor background then stays the colour of the text
+        .storySharingToggle > .storySharingCircle {
+            background: var(--storySharing-activeBackground);
+
+            > .storySharingIcon {
+                color: var(--storySharing-activeColor);
+            }
+        }
+    }
+}

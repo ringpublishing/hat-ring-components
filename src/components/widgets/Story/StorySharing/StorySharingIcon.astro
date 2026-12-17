@@ -1,0 +1,14 @@
+---
+import type {StorySharingIconSource} from "./types";
+
+// SVG code from the configuration is drawn inline (in currentColor unless the code sets its own fill),
+// another text is the address of an image file; both fill the middle half of the circle, like the library icons
+const {icon: Icon} = Astro.props as {icon: StorySharingIconSource};
+---
+
+{typeof Icon !== 'string'
+    ? <Icon/>
+    : Icon.startsWith('<')
+        ? <span class="storySharingIcon storySharingCustomIcon" aria-hidden="true" set:html={Icon}/>
+        : <span class="storySharingIcon storySharingCustomIcon" aria-hidden="true"><img src={Icon} alt="" loading="lazy"/></span>
+}
