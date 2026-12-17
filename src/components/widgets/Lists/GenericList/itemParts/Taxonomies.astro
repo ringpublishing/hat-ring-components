@@ -56,7 +56,7 @@ export const getFragment = () => {
                 const breadcrumbUrl = breadcrumbs && breadcrumbs[breadcrumbs.length - 1];
                 const url = breadcrumbUrl?.url || topic.topic?.publicationPoint?.url;
                 return (
-                        <div class="topic" data-kind={topic.topic?.kind.code}>
+                        <div class="topic" data-kind={topic.topic?.kind.code} data-id={topic.topic?.id}>
                             {url ?
                                     <RingLink context={context} href={url}>
                                         <span>{topic.topic?.name}</span>
